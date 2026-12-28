@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" type="image/png" href="icons/192.png">
-<meta name="description" content="An unofficial, player-made 3D flag football game with all 80 clubs in the National Flag Football League.">
+<meta name="description" content="An unofficial, player-made 3D flag football game with all 79 clubs in the National Flag Football League.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Quantico';font-weight:700;font-display:swap;src:url(fonts/quantico-latin-700-normal.woff2) format('woff2')}</style>
 <style>
@@ -132,7 +132,12 @@ nav button[aria-current=page]{color:#fff;border-color:var(--silver)}
 #snap svg{width:36px;height:auto;flex:none;filter:drop-shadow(0 2px 2px #0007)}
 @keyframes glint{0%{transform:translateX(0) skewX(-20deg)}38%,100%{transform:translateX(500%) skewX(-20deg)}}
 @media(hover:hover){#snap:hover>span{filter:brightness(1.14)}}#snap:focus-visible{outline:3px solid #fff;outline-offset:4px}
-#act button.go{position:relative;padding:0 11px;white-space:normal;text-wrap:balance}#act button.go::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:5px solid #fff;transform:scale(var(--r,1));opacity:0;pointer-events:none}#act button.go[data-ring="1"]::after{opacity:.95}#act button.go[data-hit="1"]{background:#35d07f}#act button.go[data-hit="1"]::after{border-color:#35d07f}
+#act button.go{padding:0 11px;white-space:normal;text-wrap:balance}#act button{touch-action:none;transition:transform .08s}#act button:active{transform:scale(.93)}#act button span{display:block}
+/* defence: the same three places every time, so your thumb learns them */
+#act[data-d="1"]{display:block;width:178px;height:164px;pointer-events:none}#act[data-d="1"] button{position:absolute;pointer-events:auto}#act[data-d="1"] #aMain{right:0;bottom:0}#act[data-d="1"] #aSwap{right:108px;bottom:-2px;width:68px;height:68px}#act[data-d="1"] #aTwo{right:68px;bottom:94px;width:68px;height:68px;background:#e9e6ec;color:#2a0a18;border-color:#2a0a18;box-shadow:0 0 0 2px #e9e6ec}
+#act button[data-off="1"]{opacity:.42}#act button[data-on="1"]{box-shadow:0 0 0 5px #ffd83d!important}
+#act kbd{display:none;font:600 11px/1 Barlow,sans-serif;opacity:.75;margin-top:4px;text-transform:none;font-style:normal;letter-spacing:0}@media(hover:hover) and (pointer:fine){#act kbd{display:block}}
+#job{position:absolute;left:14px;bottom:166px;padding:6px 11px;border-radius:7px;background:#1c0710e0;color:#fff;font:700 16px/1.1 Barlow,sans-serif}
 #nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#fff;background:var(--deep)}
 [hidden]{display:none!important}
 @media(min-width:900px){#bug{left:50%;transform:translateX(-50%)}#bug .n{max-width:150px}}
@@ -145,7 +150,7 @@ nav button[aria-current=page]{color:#fff;border-color:var(--silver)}
 #bug .mid{background:#1c0710}#hA{box-shadow:inset 0 -4px 0 var(--home2,var(--silver))}#hB{box-shadow:inset 0 -4px 0 var(--away2,#fff)}#film b,#act button.go,#clock7 i{--popink:#fff}#film b,#clock7 i{background:#7a2358}#act button.go{background:radial-gradient(circle at 34% 24%,#9a3570,#6b1a48 50%,#3a0a20);border:3px solid #e4e1e7;box-shadow:0 6px 14px #0008,inset 0 2px 0 #ffffff40;font:italic 700 17px/1.05 Quantico,"Barlow Condensed",sans-serif;text-transform:uppercase}
 #banner[data-us="1"]{background:linear-gradient(100deg,#8a2c66,#52102d 70%)}#banner::before{content:attr(data-ghost);position:absolute;inset:auto auto -34% -2%;font:italic 700 clamp(90px,27vw,240px)/1 Quantico,sans-serif;text-transform:uppercase;white-space:nowrap;color:transparent;-webkit-text-stroke:2px #ffffff38}
 #banner em{position:absolute;bottom:9%;right:12%;font:italic 700 clamp(13px,3.6vw,24px)/1 Quantico,sans-serif;text-transform:uppercase;padding:6px 16px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);opacity:0}#banner em.gold{background:#d8a72c;color:#2a0a18}#banner em.teal{background:#45b9ae;color:#0c2422}#banner.on em{animation:strip 2.1s both}@keyframes strip{0%,30%{opacity:0;transform:translateX(60px)}42%,82%{opacity:1;transform:none}100%{opacity:0}}
-#lower small{color:#f0c65a!important}#lower span{background:#1c0710ee!important}#act button.go{color:#fff}#act button.go[data-hit="1"]{color:#0b1a11}#wipe i{background:var(--silver)}#wipe i+i{background:#52102d}
+#lower small{color:#f0c65a!important}#lower span{background:#1c0710ee!important}#act button.go{color:#fff}#wipe i{background:var(--silver)}#wipe i+i{background:#52102d}
 #bug{border-radius:4px;transition:opacity .25s}#hA{clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%);padding-right:19px!important}#hB{clip-path:polygon(9px 0,100% 0,100% 100%,0 100%);padding-left:19px!important}#bug .mid{margin:0 -9px;padding:4px 18px!important}#bug b{display:inline-block}#bug b.up{animation:bump .7s cubic-bezier(.2,1.6,.4,1)}@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.7)}100%{transform:scale(1)}}
 #bars::before,#bars::after{content:"";position:absolute;left:0;right:0;height:8.5%;background:#000;transition:transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}#bars::before{top:0;transform:translateY(-101%)}#bars::after{bottom:0;transform:translateY(101%)}#stage[data-film="1"] #bars::before,#stage[data-film="1"] #bars::after{transform:none}
 #stage[data-film="1"] #bug,#stage[data-film="1"] #res,#stage[data-film="1"] #tools,#stage[data-film="1"] #tags,#stage[data-film="1"] #cams,#stage[data-film="1"] #clock7{opacity:0;pointer-events:none}
@@ -210,7 +215,7 @@ nav button[aria-current=page]{color:#fff;border-color:var(--silver)}
  #app[data-mode=season] #panel{padding:24px 30px 30px}.clubs{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.cr.big{width:78px;height:72px}.clh h2{font-size:34px!important}.nx{padding:18px 22px}.nxv{margin:0 -22px}.nxv>div{height:98px;padding-right:34px}.nxv>i+div{padding-left:34px}.nxv strong{font-size:28px}.nxv .cr{width:54px;height:50px}.lt .me,.gl .me{box-shadow:none}.lt [data-dn] td:first-child,.lt .me[data-dn] td:first-child{box-shadow:-6px 0 #1c0710,-10px 0 #ff8a5c}.lt,.gl li{font-size:16px}
 }
 @media(max-width:560px){.nxv strong[data-long]{font:700 20px/1.05 "Barlow Condensed","Arial Narrow",sans-serif}.nxv>div{padding-left:10px}.nxv>i+div{padding-left:24px;padding-right:10px}.nxv .cr{width:36px;height:33px}}
-header{padding-top:env(safe-area-inset-top,0px)}@media(max-width:899px) and (orientation:portrait){#pad{bottom:calc(20px + env(safe-area-inset-bottom,0px))}#thr{bottom:calc(20px + env(safe-area-inset-bottom,0px))}#act{bottom:calc(22px + env(safe-area-inset-bottom,0px))}}
+header{padding-top:env(safe-area-inset-top,0px)}@media(max-width:899px) and (orientation:portrait){#pad{bottom:calc(20px + env(safe-area-inset-bottom,0px))}#thr{bottom:calc(20px + env(safe-area-inset-bottom,0px))}#act{bottom:calc(22px + env(safe-area-inset-bottom,0px))}#job{bottom:calc(166px + env(safe-area-inset-bottom,0px))}}
 /* a phone held sideways: the pitch gets the whole screen */
 @media (orientation:landscape) and (max-height:520px){
 :root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -224,7 +229,7 @@ header{padding:0 calc(6px + var(--sr)) 0 calc(6px + var(--sl))}header h1{display
 #bug{left:50%;top:6px;transform:translateX(-50%)}#bug .n{max-width:120px}#res{left:50%;top:55px;margin-left:calc(var(--w,147px)*-1)}#clock7{top:56px}#toast{top:64px}
 #tools{right:calc(8px + var(--sr));top:6px;flex-direction:row-reverse}#tools button{width:42px;height:42px}
 #app[data-mode=match][data-pc="0"] #bug{left:8px;transform:none}#app[data-mode=match][data-pc="0"] #bug .n{max-width:86px}.cards,.chips,.scroll{margin:0 -14px}
-#play{height:100%}#pad{left:calc(20px + var(--sl));bottom:calc(18px + var(--sb))}#thr{right:calc(16px + var(--sr));bottom:calc(16px + var(--sb))}#act{right:calc(20px + var(--sr));bottom:calc(20px + var(--sb))}#aud{bottom:calc(84px + var(--sb))}
+#play{height:100%}#pad{left:calc(20px + var(--sl));bottom:calc(18px + var(--sb))}#thr{right:calc(16px + var(--sr));bottom:calc(16px + var(--sb))}#act{right:calc(20px + var(--sr));bottom:calc(20px + var(--sb))}#aud{bottom:calc(84px + var(--sb))}#job{left:calc(20px + var(--sl));bottom:calc(164px + var(--sb))}
 .clh h2{font-size:23px!important}.cr.big{width:52px;height:48px}.hs b{font-size:27px}.nxv>div{height:62px}.nx{padding:12px 14px}.nxv{margin:0 -14px}
 #pc{padding:4px calc(12px + var(--sr)) calc(8px + var(--sb)) calc(12px + var(--sl))}
 .pch{gap:14px;margin-bottom:7px}.pch h2{font-size:15px;padding:0 0 8px}.pct{overflow-x:auto;scrollbar-width:none;flex:0 1 auto}.pct button{min-height:34px;padding:0 9px;font-size:16.5px;flex:none;border-width:3px}
@@ -254,7 +259,7 @@ button{transition:transform .09s,filter .15s}button:active{transform:scale(.96)}
  <div id="play" hidden>
   <div id="pad"><div id="nub"></div></div>
   <div id="thr"></div>
-  <div id="act"><button id="aQB" aria-label="Throw back to the quarterback" hidden><i></i><span>QB</span></button><button id="aSwap">Switch</button><button id="aMain" class="go">Juke</button></div>
+  <div id="act"><button id="aQB" aria-label="Throw back to the quarterback" hidden><i></i><span>QB</span></button><button id="aTwo" hidden><span>Swat</span><kbd>F</kbd></button><button id="aSwap"><span>Switch</span><kbd>Q</kbd></button><button id="aMain" class="go"><span>Juke</span><kbd>Space</kbd></button></div><div id="job" hidden></div>
   <button id="snap"><span><svg viewBox="0 0 36 22" aria-hidden="true"><path d="M1 11C6 3 12 1 18 1s12 2 17 10c-5 8-11 10-17 10S6 19 1 11Z" fill="#8a4522"/><path d="M4 8C9 3 13 2 18 2s9 1 14 6C27 5 23 4.6 18 4.6S9 5 4 8Z" fill="#c47a4a"/><path d="M8.4 3.6q2.6 7.4 0 14.8M27.6 3.6q-2.6 7.4 0 14.8M13 11h10M14.6 9v4M18 9v4M21.4 9v4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg><b>Snap</b></span></button>
   <button id="aud" hidden>Change play</button>
  </div>

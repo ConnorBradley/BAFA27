@@ -162,6 +162,7 @@ const BDOWN = 5.8, GIVE = .1; /* how far off a defender starts to break down, an
 /* points a drive is worth by down and field position, every 2.5 yards. The quarterback decides with it. Same figures as ep.js, rounded */
 const QV = [[1.26, 1.62, 1.97, 2.24, 2.48, 2.65, 2.85, 2.95, 3.18, 2.45, 2.61, 2.98, 3.28, 3.62, 3.9, 4.18, 4.37, 4.49, 4.62], [0.48, 0.81, 1.24, 1.63, 1.97, 2.21, 2.52, 2.74, 3.04, 1.49, 1.67, 2.17, 2.39, 2.86, 3.2, 3.61, 4.06, 4.25, 4.41], [-0.44, -0.1, 0.37, 0.82, 1.05, 1.4, 1.92, 2.38, 2.69, 0.38, 0.58, 0.9, 1.17, 1.71, 2.07, 2.5, 3.29, 3.71, 4.02], [-1.07, -0.94, -0.57, -0.36, -0.23, 0.07, 0.8, 1.52, 1.82, -0.63, -0.48, -0.45, -0.03, 0.42, 0.67, 0.75, 1.72, 2.21, 2.66]], Q0 = 1.26;
 function qv(dn, y) { const a = QV[dn - 1], q = clamp(y / 2.5 - 1, 0, 18), i = Math.floor(q); return a[i] + (a[i === 8 || i === 18 ? i : i + 1] - a[i]) * (q - i); }
+const PK = [.48, .28, .86, .12, .5]; /* a defender you send after the ball: chance of the pick when level with the receiver, for being first there, the same two for a swat, and how often a missed pick still knocks it loose */
 const CR = 1.45, PB = .7; /* how near a defender must be to contest a catch, and how often he knocks it down */
 const AC = 10, REA = .75; /* a defender's burst and reach, for judging how open a man is */
 const SETL = 1, SETR = 2.4, SCR = 3; /* receivers after the route: settling, how far they may drift, and when they break off to help */
@@ -183,7 +184,7 @@ function create(opt) {
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / .7071; };
   const R = Object.assign({}, RAT, opt.rat), los = S.los, L = lineup(S.o, S.flip), TM = opt.team || {}, TO = TM.o || {}, TD = TM.d || [];
   const P = S.p = [];
-  const add = (id, team, x, y, max, extra) => P.push(Object.assign({ i: P.length, id, team, x, y, vx: 0, vy: 0, max, acc: 13, stun: 0, cd: 0, wp: null, wi: 0, end: 'sit', wait: 0, juke: 0, jcd: 0, react: 0, special: '', k: AVG, mot: 0, sx: x, sy: y, jet: 0, job: '', z: null, man: null, hist: null, hx: null, hy: 0, hand: 0, ln: null, row: 0, imp: 0, held: false, vc: null, drive: 0, cut: -9, sharp: 0, flip: 0, late: 0, ph: 0, phT: 0, plant: 0, lev: 1, jump: 0, saw2: -9, lag: 0, bd: 0, bdT: 0, leap: 0, leapT: -9, whiff: 0, burst: 0, bite: 0, on: false, watch: false, saw: 0 }, extra));
+  const add = (id, team, x, y, max, extra) => P.push(Object.assign({ i: P.length, id, team, x, y, vx: 0, vy: 0, max, acc: 13, stun: 0, cd: 0, wp: null, wi: 0, end: 'sit', wait: 0, juke: 0, jcd: 0, react: 0, special: '', k: AVG, mot: 0, sx: x, sy: y, jet: 0, job: '', z: null, man: null, hist: null, hx: null, hy: 0, hand: 0, ln: null, row: 0, imp: 0, held: false, vc: null, drive: 0, cut: -9, sharp: 0, flip: 0, late: 0, ph: 0, phT: 0, plant: 0, lev: 1, jump: 0, saw2: -9, lag: 0, bd: 0, bdT: 0, leap: 0, leapT: -9, whiff: 0, dive: 0, want: '', bite: 0, on: false, watch: false, saw: 0 }, extra));
   const sp = b => b * (1 + gauss() * .018);
   const kO = id => skill(TO[id]); let sk = kO('QB');
   add('QB', 'O', L.QB.x, los + L.QB.y, sp(6.6 * R.spd * sk.spd), { k: sk, wp: L.QB.pts.map(q => [q[0], Math.min(los + q[1], BACK - 1.2)]), end: L.QB.end, wait: L.QB.wait });
@@ -415,13 +416,20 @@ function create(opt) {
     if (d === S.rL) { go(d, clamp(c.x + c.vx * .35, -HW + 1, HW - 1), c.y + c.vy * .35 + 4.8, d.max * .92, true); return; }
     const t = Math.min(q / d.max, 1.1); if (S.rF && up > -1) go(d, clamp(c.x + c.vx * t * .85 - S.rS * Math.min(.9, q * .25), -HW, HW), c.y + c.vy * t * .85 + .2, d.max); else pursue(d, c);
   }
-  /* a defender you control: jump for the ball, or explode off the snap */
+  /* a defender you control. leap: arms up or a jump. want: go and get the ball in the air, to pick it off or just knock it down. dive: throw yourself at the flag. place: where he lines up */
   S.leap = function (d) { if (d.leap > 0 || d.stun > 0) return false; d.leap = .46; d.leapT = S.t; S.ev.push({ e: 'leap', k: d.i }); return true; };
-  S.getOff = function (d, good) { if (good) { d.burst = 1.5; d.max *= 1.24; const z = P[S.sn], a = hyp(z.x - d.x, z.y - d.y) || 1; if (d.job === 'blitz') { d.vx = (z.x - d.x) / a * 4.6; d.vy = (z.y - d.y) / a * 4.6; } } else d.stun = .4; S.ev.push({ e: 'getoff', k: d.i, good }); };
+  S.want = function (d, w) { if (w && (!S.ball || S.ball.dead || S.ball.back || S.ball.k < 0)) return false; if (d.want === w) return false; d.want = w; if (w) S.ev.push({ e: 'want', k: d.i, w }); return true; };
+  S.dive = function (d) { const c = P[S.carrier]; if (!c || c.team === d.team || d.dive > 0 || d.stun > 0) return false; const t = .22, x = c.x + c.vx * t - d.x, y = c.y + c.vy * t - d.y, q = hyp(x, y) || 1; d.dive = .3; d.dx = x / q; d.dy = y / q; d.cd = 0; S.ev.push({ e: 'dive', k: d.i }); return true; };
+  S.place = function (d, x, y) { d.x = d.sx = x; d.y = d.sy = y; if (d.job === 'blitz') { const dx = (S.sn ? P[S.sn].x : 0) - x, dy = (S.sn ? P[S.sn].y : los - 5.2) - y, l = hyp(dx, dy); d.ln = [x, y, dx / l, dy / l, l]; } return true; };
+  /* heads for where the ball comes down and goes up as it arrives. your stick still bends his run */
+  function hawk(p, u) {
+    const b = S.ball, left = b.T - b.t, dx = b.x1 - p.x, dy = b.y1 - p.y, q = hyp(dx, dy), m = Math.min(p.max * 1.07, q / Math.max(.07, left - .1)); let vx = q ? dx / q * m : 0, vy = q ? dy / q * m : 0;
+    if (u) { const n = hyp(u.mx, u.my); if (n > .15) { vx = vx * .7 + u.mx / n * p.max * .3; vy = vy * .7 + u.my / n * p.max * .3; } } p.hx = null; vel(p, vx, vy); if (left <= .25 && q < 2.9) S.leap(p);
+  }
   S.pull = function (d, manual) {
     const c = P[S.carrier]; if (!c || c.team === d.team || d.cd > 0 || d.stun > 0) return 0;
-    const q = hyp(c.x - d.x, c.y - d.y), bd = d.bd || 0; const far = manual && q > 1.75; if (q > (manual ? 2.9 : 1.35 + .2 * bd)) { if (manual) { d.cd = .35; S.ev.push({ e: 'miss', k: d.i }); } return 0; }
-    const rel = hyp(c.vx - d.vx, c.vy - d.vy); const f = S.rF, held = d.team === 'D' && f && f !== d && f.bd > .3 && hyp(f.x - c.x, f.y - c.y) < 3.6 ? 1 : 0; /* a team-mate has him squared up, so he can't dodge both */ const fast = d.team === 'D' && !bd && !held && d.y > c.y && rel > 5.5; /* flying in from the front without breaking down is how you get run past */ let pr = (far ? .62 + .1 * bd : manual ? fast ? .86 : .94 : fast ? .7 : .84 + .06 * bd + .08 * held) * (d.team === 'D' ? R.pull * d.k.pull : .85) - (c.juke > 0 ? .22 - .12 * Math.max(bd, held) : 0) - clamp(rel - 6, 0, 8) * .02 * (1 - .6 * bd) + (c.i === S.sn && c.y < los ? .06 : 0);
+    const q = hyp(c.x - d.x, c.y - d.y), bd = d.bd || 0; const far = manual === 2; if (q > (manual ? 1.8 : 1.35 + .2 * bd)) { if (manual) { d.cd = .35; S.ev.push({ e: 'miss', k: d.i }); } return 0; }
+    const rel = hyp(c.vx - d.vx, c.vy - d.vy); const f = S.rF, held = d.team === 'D' && f && f !== d && f.bd > .3 && hyp(f.x - c.x, f.y - c.y) < 3.6 ? 1 : 0; /* a team-mate has him squared up, so he can't dodge both */ const fast = d.team === 'D' && !bd && !held && d.y > c.y && rel > 5.5; /* flying in from the front without breaking down is how you get run past */ let pr = (far ? .74 : manual ? fast ? .86 : .94 : fast ? .7 : .84 + .06 * bd + .08 * held) * (d.team === 'D' ? R.pull * d.k.pull : .85) - (c.juke > 0 ? .22 - .12 * Math.max(bd, held) : 0) - clamp(rel - 6, 0, 8) * .02 * (1 - .6 * bd) + (c.i === S.sn && c.y < los ? .06 : 0);
     if (S.fouls && S.rnd() < .012 && c.team === 'O' && c.y > los) { foul('Flag guarding', 'O', 5, c.y, 'LOD'); return 1; }
     if (S.rnd() < pr) {
       S.puller = d.i; S.ev.push({ e: 'pull', k: d.i, on: c.i }); const y = c.y;
@@ -430,13 +438,16 @@ function create(opt) {
       else end(c.i === S.sn && !S.released ? 'sack' : 'down', c.x, y, { caught: S.thrown });
       return 1;
     }
-    d.stun = far ? .75 : fast ? .55 : .35 - .1 * bd; d.cd = .5; S.ev.push({ e: 'miss', k: d.i }); return 0;
+    d.stun = far ? .9 : fast ? .55 : .35 - .1 * bd; d.cd = .5; S.ev.push({ e: 'miss', k: d.i }); return 0;
   };
   function land() {
     const b = S.ball, r = b.k >= 0 ? P[b.k] : null; S.ball = null;
     const fail = (why) => { S.ball = { ...b, dead: 1, x: b.x1, y: b.y1, z: b.z1 }; end('inc', b.x1, los, { why }); };
     if (Math.abs(b.x1) > 12.35 || b.y1 > BACK - .15) return fail(S.att.away ? 'away' : 'out');
-    for (let i = 5; i < 10; i++) { const j = P[i], ago = S.t - j.leapT; if (ago > .75 || ago < 0) continue; const q = hyp(j.x - b.x1, j.y - b.y1), off = Math.abs(ago - .22); if (q < 1.95 && off < .1) { S.ev.push({ e: 'grade', k: i, g: 3 }); if (S.rnd() < .86) return pick(j); S.ev.push({ e: 'break', k: i }); return fail('broken up'); } if (q < 1.95 && off < .22) { S.ev.push({ e: 'grade', k: i, g: 2 }); if (S.rnd() < .13) return pick(j); if (S.rnd() < .92) { S.ev.push({ e: 'break', k: i }); return fail('broken up'); } } else { S.ev.push({ e: 'grade', k: i, g: q >= 1.95 ? 0 : 1, early: ago > .22 }); j.whiff = 1; j.stun = Math.max(j.stun, .3); } }
+    /* somebody you sent after it: how near he got, and whether he beat the receiver to the spot, decide it. going for the pick is the gamble, a swat is the safe one */
+    for (let i = 5; i < 10; i++) { const j = P[i]; if (!j.want) continue; const q = hyp(j.x - b.x1, j.y - b.y1), rr = r ? hyp(r.x - b.x1, r.y - b.y1) : 9, lead = clamp(rr - q, -1.2, 1.2), sk = R.cov * (1 + j.k.cov * .25), c = Math.exp(-q * q / 5), pk = j.want === 'pick'; S.ev.push({ e: 'bid', k: i, w: j.want, q });
+      if (q < 2.2) { const v = S.rnd(), I = clamp((rr > 1.75 ? .7 : PK[0] + PK[1] * lead) * c * sk, .02, .8), B = clamp((PK[2] + PK[3] * lead) * c * sk, .05, .93); if (pk ? v < I : v < .03) return pick(j); if (v < (pk ? I + PK[4] * B : B)) { S.ev.push({ e: 'break', k: i }); return fail('broken up'); } }
+      if (q < 2.9) { j.whiff = 1; j.stun = Math.max(j.stun, pk ? .35 : .15); } }
     let dd = 999, d = P[5]; for (let i = 5; i < 10; i++) { if (P[i].whiff) continue; const q = hyp(P[i].x - b.x1, P[i].y - b.y1); if (q < dd) { dd = q; d = P[i]; } }
     const dr = r ? hyp(r.x - b.x1, r.y - b.y1) : 9, roll = S.rnd(), adv = clamp(dr - dd, -1, 1);
     if (dr > 1.75) { if (dd < .9 && S.rnd() < .3) return pick(d); return fail('wide'); }
@@ -538,13 +549,15 @@ function create(opt) {
   S.tick = 0;
   S.step = function () {
     if (!S.live) return; const u = S.ctl; S.tick++; S.t += DT;
-    for (const p of P) { if (p.stun > 0) p.stun -= DT; if (p.cd > 0) p.cd -= DT; if (p.juke > 0) p.juke -= DT; if (p.jcd > 0) p.jcd -= DT; if (p.bd > 0 && p !== S.rF) { p.bd = Math.max(0, p.bd - DT / .25); if (!p.bd) p.bdT = 0; } if (p.flip > 0) p.flip -= DT; if (p.jump > 0) { p.jump -= DT; if (p.jump <= 0) p.flip = .35; } if (p.leap > 0) p.leap -= DT; if (p.burst > 0) { p.burst -= DT; if (p.burst <= 0) p.max /= 1.24; } }
+    for (const p of P) { if (p.stun > 0) p.stun -= DT; if (p.cd > 0) p.cd -= DT; if (p.juke > 0) p.juke -= DT; if (p.jcd > 0) p.jcd -= DT; if (p.bd > 0 && p !== S.rF) { p.bd = Math.max(0, p.bd - DT / .25); if (!p.bd) p.bdT = 0; } if (p.flip > 0) p.flip -= DT; if (p.jump > 0) { p.jump -= DT; if (p.jump <= 0) p.flip = .35; } if (p.leap > 0) p.leap -= DT; }
     for (let k = 5; k < 10; k++) { const d = P[k]; if (d.man != null) { const r = P[d.man]; if (!d.hist.length) for (let i = 0, lag = clamp(Math.round(8 + (r.k.rte - d.k.cov) * 2.6), 4, 13); i < lag; i++) d.hist.push([r.x, r.y, r.vx, r.vy]); d.hist.push([r.x, r.y, r.vx, r.vy]); if (!d.lag) d.lag = d.hist.length - 1; if (r.cut > d.saw2) { d.saw2 = r.cut; d.late = Math.round(LATE * r.sharp * (1 - d.k.cov * .35)); } if (d.late > 0) d.late--; else { d.hist.shift(); if (d.hist.length > d.lag && S.tick & 1) d.hist.shift(); } } } /* a sharp cut is seen a beat late, then caught up with */
     if (!S.fakeDone && S.t > .75) { S.fakeDone = true; S.ev.push({ e: 'fake' }); for (let k = 5; k < 10; k++) { const d = P[k]; if (d.job !== 'blitz' && d.job !== 'delay' && S.rnd() < (d.z && d.z[1] > 9 ? .15 : .42) /* the deep men are taught never to step up on a fake */ + (RD ? .35 * RD.run : 0)) d.bite = .35 + S.rnd() * .4; } }
     const cNow = S.carrier;
     for (const p of P) {
       const isC = p.i === S.carrier, mine = u && u.k === p.i && hyp(u.mx, u.my) > .15;
-      if (mine) { const m = Math.min(1, hyp(u.mx, u.my)), n = hyp(u.mx, u.my); vel(p, u.mx / n * p.max * m, u.my / n * p.max * m); if (p.juke > .3) p.vx += u.mx * 14 * DT; p.hx = null; p.hand = .5;
+      if (p.dive > 0) { p.dive -= DT; p.hand = .5; p.vx = p.dx * 9.6; p.vy = p.dy * 9.6; const c = P[S.carrier]; if (c && c.team !== p.team && hyp(c.x - p.x, c.y - p.y) < 1.45 && !p.cd) { p.dive = 0; if (S.pull(p, 2)) return; } else if (p.dive <= 0) { p.stun = .9; p.dive = 0; S.ev.push({ e: 'miss', k: p.i }); } }
+      else if (p.want && S.ball && !S.ball.dead && !(p.stun > .12)) { p.hand = .5; hawk(p, u && u.k === p.i ? u : null); }
+      else if (mine) { const m = Math.min(1, hyp(u.mx, u.my)) * (p.team === 'D' && p.stun > .1 ? .3 : 1) /* a missed flag costs you a stride */, n = hyp(u.mx, u.my); vel(p, u.mx / n * p.max * m, u.my / n * p.max * m); if (p.juke > .3) p.vx += u.mx * 14 * DT; p.hx = null; p.hand = .5;
         /* ease off in front of the runner and he drops into the stance too */ if (p.team === 'D' && isRun(cNow)) { const c = P[cNow], v = hyp(p.vx, p.vy); if (p.y > c.y - .2 && hyp(p.x - c.x, p.y - c.y) < 5 && v < 4.6) p.bd = Math.min(1, p.bd + DT / .18 + (S.rF === p ? 0 : DT / .25)); else if (S.rF === p) p.bd = Math.max(0, p.bd - DT / .25); } }
       else if (p.team === 'D') { if (p.hand > 0) p.hand -= DT; defend(p); }
       else if (isC) {
@@ -583,7 +596,7 @@ function create(opt) {
     // the ball
     if (S.ball) {
       const b = S.ball; b.t += DT; const s = Math.min(1, b.t / b.T); b.x = b.x0 + (b.x1 - b.x0) * s; b.y = b.y0 + (b.y1 - b.y0) * s; b.z = b.z0 + (b.z1 - b.z0) * s + .5 * G * b.T * b.T * s * (1 - s);
-      if (s > .05 && s < .9 && b.z < 3.3 && b.k >= 0) for (let k = 5; k < 10; k++) { const d = P[k]; if (b.tried & 1 << k) continue; const up = d.leap > .08; if (b.z > 2.7 && !up) continue; if (hyp(d.x - b.x, d.y - b.y) < (up ? 1.15 : .62)) { b.tried |= 1 << k; const aware = b.t > .2 || d.job === 'blitz'; if (S.rnd() < (up ? .85 : aware ? .34 : .12)) { if (S.rnd() < (up ? .3 : .24)) { if (b.back) S.att = S.att || { k: b.k, dist: 0, air: 0, err: 0 }; pick(d); } else if (b.back) { S.ev.push({ e: 'break', k }); lost(); } else { S.ev.push({ e: 'break', k }); S.ball = { ...b, dead: 1 }; end('inc', b.x, los, { why: 'batted' }); } break; } } }
+      if (s > .05 && s < .9 && b.z < 3.3 && b.k >= 0) for (let k = 5; k < 10; k++) { const d = P[k]; if (b.tried & 1 << k || d.want && s > .6) continue; const up = d.leap > .08; if (b.z > 2.7 && !up) continue; if (hyp(d.x - b.x, d.y - b.y) < (up ? 1.15 : .62)) { b.tried |= 1 << k; const aware = b.t > .2 || d.job === 'blitz'; if (S.rnd() < (up ? .85 : aware ? .34 : .12)) { if (S.rnd() < (up ? .3 : .24)) { if (b.back) S.att = S.att || { k: b.k, dist: 0, air: 0, err: 0 }; pick(d); } else if (b.back) { S.ev.push({ e: 'break', k }); lost(); } else { S.ev.push({ e: 'break', k }); S.ball = { ...b, dead: 1 }; end('inc', b.x, los, { why: 'batted' }); } break; } } }
       if (S.live && S.ball && b.t >= b.T) b.back ? landBack() : land();
     }
     if (!S.live) return;
