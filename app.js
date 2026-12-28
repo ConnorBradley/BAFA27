@@ -14,6 +14,6 @@ function hide() { if (bar) { bar.remove(); bar = null; } }
 addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; show('<b>Get the app</b>Full screen, and it works with no signal.', 'Install', function () { ask.prompt(); ask.userChoice.then(function () { hide(); ask = null; }); }); });
 addEventListener('appinstalled', function () { kept('bafa27.bar', '1'); hide(); });
 if (ios && touch && !alone) setTimeout(function () { show('<b>Get the app</b>Tap <svg class="sh" viewBox="0 0 20 24" aria-label="Share"><path d="M10 15V2M5.5 6 10 1.6 14.5 6M6 10H2.5v12h15V10H14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg> then Add to Home Screen. It opens full screen.'); }, 1200);
-/* out of the way during a match */
-new MutationObserver(function () { if (bar) bar.hidden = document.getElementById('app').dataset.mode === 'match'; }).observe(document.getElementById('app'), { attributes: true, attributeFilter: ['data-mode'] });
+/* only on the menu */
+new MutationObserver(function () { if (bar) bar.hidden = document.getElementById('app').dataset.mode !== 'menu'; }).observe(document.getElementById('app'), { attributes: true, attributeFilter: ['data-mode'] });
 })();
