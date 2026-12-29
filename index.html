@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" type="image/png" href="icons/192.png">
-<meta name="description" content="An unofficial, player-made 3D flag football game with the clubs of the National Flag Football League, plus the Cork City Outlaws as guests.">
+<meta name="description" content="An unofficial, player-made 3D flag football game with the clubs of the National Flag Football League and of American Football Ireland’s mixed flag league.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Quantico';font-weight:700;font-display:swap;src:url(fonts/quantico-latin-700-normal.woff2) format('woff2')}</style>
 <style>
@@ -102,7 +102,7 @@ svg[viewBox="0 0 12 20"]{fill:none;stroke:currentColor;stroke-width:2.8;stroke-l
 #pauseB svg{width:20px;height:20px}#app[data-bar="1"] #snd{display:none}
 </style>
 <style>
-#inst{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:9;max-width:460px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 6px 10px 16px;border-radius:10px;background:#fff;color:#2a0a18;box-shadow:0 8px 30px #000a}#inst p{flex:1;margin:0;font-size:15px;line-height:1.35}#inst p b{display:block;font-size:16px}#inst .btn.go{background:#7a2358;color:#fff}#inst .x{width:44px;height:44px;display:grid;place-items:center;flex:none}#inst .x svg{width:16px}#inst .sh{width:15px;height:18px;vertical-align:-3px;margin:0 2px}
+#inst{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:9;max-width:460px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 6px 10px 16px;border-radius:10px;background:#fff;color:#2a0a18;box-shadow:0 8px 30px #000a}#inst p{flex:1;margin:0;font-size:15px;line-height:1.35}#inst p b{display:block;font-size:16px}#inst .btn.go{background:#7a2358;color:#fff}#inst .x{width:44px;height:44px;display:grid;place-items:center;flex:none}#inst .x svg{width:16px}#upd{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:9;max-width:460px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-radius:10px;background:#fff;color:#2a0a18;box-shadow:0 8px 30px #000a}#upd[hidden]{display:none}#upd p{flex:1;margin:0;font-size:15px;line-height:1.35}#upd p b{display:block;font-size:16px}#upd .btn{flex:none;background:#efe3ea;color:#2a0a18}#upd .btn.go{background:#7a2358;color:#fff}#upd .btn:disabled{opacity:.75}#inst .sh{width:15px;height:18px;vertical-align:-3px;margin:0 2px}
 </style>
 </head>
 <body>
@@ -373,9 +373,10 @@ textarea{font:14px/1.4 ui-monospace,monospace;width:100%;min-height:96px;border:
 <script src="scene.js"></script>
 <script src="league.js"></script>
 <script src="net.js"></script>
-<script>window.FBC={"apiKey": "AIzaSyAyK_bblj15i95VEbMVt8bEwKP3paCd9bo", "authDomain": "bafa27.firebaseapp.com", "databaseURL": "https://bafa27-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "bafa27", "appId": "1:45742772221:web:93fa827457121fe4bed394"}</script>
+<script>window.FBC={"apiKey": "AIzaSyAyK_bblj15i95VEbMVt8bEwKP3paCd9bo", "authDomain": "bafa27.firebaseapp.com", "databaseURL": "https://bafa27-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "bafa27", "appId": "1:45742772221:web:93fa827457121fe4bed394", "contact": "cbradley919293@gmail.com"}</script>
 <script src="online.js"></script>
 <script src="game.js"></script>
+<script>window.BV='bafa27-68a5c58d2a'</script>
 <script src="app.js"></script>
 </body>
 </html>
