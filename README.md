@@ -11,4 +11,5 @@ Accounts are optional. They run on Firebase, and what the game keeps is listed u
 Notifications are optional too, and off until somebody turns them on. `push/` is the small server that sends them, which runs on a free Cloudflare account.
 
 - Results and fixtures: bafanffl.leaguerepublic.com and americanfootball.ie. National teams: the 2026 World Championships and 2025 European Championships, from Wikipedia and IFAF
+- Commentary: recorded in advance with Kokoro (Apache 2.0). Only the names a squad needs are fetched, and no names are sent anywhere
 - 3D: three.js r128 (MIT). Player bodies: MakeHuman (CC0). Lettering: Barlow, Barlow Condensed and Quantico (Open Font License)
