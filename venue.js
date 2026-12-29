@@ -4,7 +4,8 @@
 const T = window.THREE; if (!T) return;
 const C = c => new T.Color(c).convertSRGBToLinear();
 let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-const cv = (w, h, f, an) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f(g, w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = an || 4; t.redraw = q => { q(g, w, h); t.needsUpdate = true; }; return t; };
+/* willReadFrequently keeps these pictures in ordinary memory. A phone that puts the game in the background can clear the graphics chip, and anything painted there comes back black */
+const cv = (w, h, f, an) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); f(g, w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = an || 4; t.redraw = q => { q(g, w, h); t.needsUpdate = true; }; return t; };
 const FONT = '"Quantico","Barlow Condensed",sans-serif';
 /* a rounded rectangle around the pitch, pushed outwards by a profile of [out, up] pairs */
 function ringPath(hx, hz, r, n) { const p = []; for (const [cx, cz, a0] of [[hx - r, hz - r, 0], [-hx + r, hz - r, 1], [-hx + r, -hz + r, 2], [hx - r, -hz + r, 3]]) for (let i = 0; i <= n; i++) { const a = (a0 + i / n) * Math.PI / 2; p.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r, Math.cos(a), Math.sin(a)]); } p.push(p[0].slice()); let l = 0; p.forEach((q, i) => { if (i) l += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]); q.push(l); }); return p; }

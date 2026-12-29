@@ -19,7 +19,7 @@ function tools(c) {
   const fbm = (x, y) => { let v = 0, a = .5; for (let o = 0; o < 5; o++) { v += a * N2(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 9.2; a *= .5; } return v; };
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), st = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   const sunD = new V3(.8, .5, -.34).normalize();
-  const sky = night => { const w = small ? 768 : 1280, h = w / 4, t = document.createElement('canvas'); t.width = w; t.height = h; const g = t.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+  const sky = night => { const w = small ? 768 : 1280, h = w / 4, t = document.createElement('canvas'); t.width = w; t.height = h; const g = t.getContext('2d', { willReadFrequently: true }), im = g.createImageData(w, h), d = im.data;
     for (let y = 0; y < h; y++) { const th = (y + .5) / h * Math.PI / 2, up = Math.cos(th), sn = Math.sin(th); for (let x = 0; x < w; x++) { const f = (x + .5) / w * Math.PI * 2, dx = -Math.cos(f) * sn, dz = Math.sin(f) * sn, k = 1.5 / (up + .1), u = dx * k + 5.3, v = dz * k + 2.7, sun = Math.max(0, dx * sunD.x + up * sunD.y + dz * sunD.z); let c0;
       const n = fbm(u, v), q = fbm(u + sunD.x * .22, v + sunD.z * .22);
       if (night) { c0 = mix([38, 48, 82], [9, 14, 30], st(0, .55, up)); c0 = mix(c0, [128, 88, 78], Math.pow(1 - up, 9) * (.45 + .55 * Math.max(0, -dz)) * .75); const cl = st(.42, .66, n) * (.35 + .4 * (1 - up)); c0 = mix(c0, mix([44, 47, 66], [92, 74, 78], Math.pow(1 - up, 4)), cl); }
