@@ -7,7 +7,7 @@ const DT = 1 / 30, HW = 12.5, GOAL = 50, MID = 25, BACK = 60, G = 10.7;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const hyp = (a, b) => Math.sqrt(a * a + b * b);
 /* cutting: how much a corner costs, the drive out of it and for how long, how early the turn starts, and what a sharp cut costs a man defender */
-const CUT = 2.1, OUT = 16, OUTT = .4, NR = .09, FLIP = .4, LATE = 8, BITE = .3, TURN = .14, RUN = .96, KEEP = 4.2, READ = 1.4, DEEP = 5.8, OPEN = 2.7;
+const CUT = 2.1, OUT = 16, OUTT = .4, NR = .09, FLIP = .4, LATE = 8, BITE = .3, TURN = .14, RUN = .96, KEEP = 4.2, READ = 1.4, DEEP = 5.8, OPEN = 2.7, ROT = 1.7, FOOL = .5, HOLD = .2, TURNED = 1.7;
 function rngOf(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /* ---------- Formations: C and QB are fixed; X, Y and Z move ---------- */
@@ -103,7 +103,18 @@ const DEF = [
   { id: 'dblman', n: 'Double blitz man', j: ['man1', 'blitz', 'manI', 'blitz', 'man4'], t: 'Pressure', b: 2 },
   { id: 'delayed', n: 'Delayed blitz', j: ['flatL', 'halfL', 'delay', 'halfR', 'flatR'], t: 'Pressure', b: 1 },
   { id: 'wall', n: 'Goal line wall', j: ['wallA', 'wallB', 'blitz', 'wallC', 'wallD'], t: 'Zone', b: 1 },
+  /* inverts. a is where they line up, so what they show, and j is what they really do. Going to the strong side (s) means the side with more receivers: written here for strong right, and mirrored when it's the left */
+  { id: 'invert', n: 'Strong invert', k: 'Safety down, corner back', w: 'Strong safety drops short, strong corner goes deep', a: ['flatL', 'halfL', 'blitz', 'halfR', 'flatR'], j: ['underL', 'halfL', 'blitz', 'underR', 'halfR'], t: 'Invert', b: 1, s: 1 },
+  { id: 'invert2', n: 'Double invert', k: 'Both sides swap over', w: 'Both safeties drop short, both corners go deep', a: ['flatL', 'halfL', 'blitz', 'halfR', 'flatR'], j: ['halfL', 'underL', 'blitz', 'underR', 'halfR'], t: 'Invert', b: 1 },
+  { id: 'sky', n: 'Cover 3 sky', k: 'One comes down, three deep', w: 'Strong safety drops short, the other three go deep', a: ['flatL', 'halfL', 'blitz', 'halfR', 'flatR'], j: ['deepL', 'deepM', 'blitz', 'underR', 'deepR'], t: 'Invert', b: 1, s: 1 },
+  { id: 'swap', n: 'Middle swap', k: 'Safety and middle swap', w: 'The middle man goes deep and the safety drops in front', a: ['flatL', 'hookM', 'blitz', 'deepM', 'flatR'], j: ['flatL', 'deepM', 'blitz', 'hookM', 'flatR'], t: 'Invert', b: 1 },
+  { id: 'roll', n: 'Roll strong', k: 'One deep turns into two', w: 'Shows one man deep, ends up with two', a: ['flatL', 'hookM', 'blitz', 'deepM', 'flatR'], j: ['underL', 'underR', 'blitz', 'halfL', 'halfR'], t: 'Invert', b: 1, s: 1 },
+  { id: 'bail', n: 'Show man, play zone', k: 'Man look, two drop deep', w: 'Looks like man. The corners drop deep at the snap', a: ['man1', 'man2', 'blitz', 'man3', 'man4'], j: ['halfL', 'underL', 'blitz', 'underR', 'halfR'], t: 'Invert', b: 1 },
+  { id: 'fakeinv', n: 'Fake blitz invert', k: 'Blitz look, then all drop', w: 'The blitzer drops, the safeties come short, the corners go deep', a: ['flatL', 'halfL', 'fake', 'halfR', 'flatR'], j: ['halfL', 'flatL', 'fake', 'flatR', 'halfR'], t: 'Invert', b: 0 },
 ];
+const OTHER = { man1: 'man4', man2: 'man3', man3: 'man2', man4: 'man1', wallA: 'wallD', wallB: 'wallC', wallC: 'wallB', wallD: 'wallA' }, other = j => OTHER[j] || j.replace(/[LR]$/, c => c === 'L' ? 'R' : 'L');
+/* a call that goes to the strong side, turned round when that's the left */
+const facing = (d, sx) => d.s && sx.reduce((n, x) => n + (x > 1 ? 1 : x < -1 ? -1 : 0), 0) < 0 ? Object.assign({}, d, { j: d.j.map(other).reverse(), a: d.a.map(other).reverse(), s: 0 }) : d;
 JOBS.manI = 'Man: slot receiver';
 
 const parseRoute = s => { const m = /^([a-z]+)(\d+)?([LR])?$/.exec(s) || []; return { k: m[1], d: m[2] ? +m[2] : null, s: m[3] || '' }; };
@@ -160,7 +171,7 @@ const RAT = { qb: 1, spd: 1, hands: 1, blitz: 1, cov: 1, pull: 1 };
 
 const BDOWN = 5.8, GIVE = .1; /* how far off a defender starts to break down, and how much ground he gives */
 /* points a drive is worth by down and field position, every 2.5 yards. The quarterback decides with it. Same figures as ep.js, rounded */
-const QV = [[1.26, 1.62, 1.97, 2.24, 2.48, 2.65, 2.85, 2.95, 3.18, 2.45, 2.61, 2.98, 3.28, 3.62, 3.9, 4.18, 4.37, 4.49, 4.62], [0.48, 0.81, 1.24, 1.63, 1.97, 2.21, 2.52, 2.74, 3.04, 1.49, 1.67, 2.17, 2.39, 2.86, 3.2, 3.61, 4.06, 4.25, 4.41], [-0.44, -0.1, 0.37, 0.82, 1.05, 1.4, 1.92, 2.38, 2.69, 0.38, 0.58, 0.9, 1.17, 1.71, 2.07, 2.5, 3.29, 3.71, 4.02], [-1.07, -0.94, -0.57, -0.36, -0.23, 0.07, 0.8, 1.52, 1.82, -0.63, -0.48, -0.45, -0.03, 0.42, 0.67, 0.75, 1.72, 2.21, 2.66]], Q0 = 1.26;
+const QV = [[1.15, 1.43, 1.82, 2.12, 2.4, 2.6, 2.82, 2.94, 3.17, 2.46, 2.67, 3.02, 3.33, 3.68, 3.94, 4.19, 4.46, 4.62, 4.71], [0.46, 0.74, 1.17, 1.57, 1.88, 2.16, 2.49, 2.75, 3.01, 1.46, 1.87, 2.18, 2.51, 2.98, 3.31, 3.61, 4.08, 4.41, 4.55], [-0.26, -0.02, 0.4, 0.77, 1, 1.35, 1.89, 2.3, 2.66, 0.47, 0.8, 0.88, 1.4, 1.9, 2.15, 2.55, 3.37, 3.84, 4.2], [-0.83, -0.78, -0.46, -0.19, -0.1, 0.15, 0.81, 1.27, 1.69, -0.43, -0.34, -0.27, 0.14, 0.66, 0.76, 0.89, 1.75, 2.29, 2.76]], Q0 = 1.15;
 function qv(dn, y) { const a = QV[dn - 1], q = clamp(y / 2.5 - 1, 0, 18), i = Math.floor(q); return a[i] + (a[i === 8 || i === 18 ? i : i + 1] - a[i]) * (q - i); }
 const PK = [.48, .28, .86, .12, .5]; /* a defender you send after the ball: chance of the pick when level with the receiver, for being first there, the same two for a swat, and how often a missed pick still knocks it loose */
 const CR = 1.45, PB = .7; /* how near a defender must be to contest a catch, and how often he knocks it down */
@@ -184,7 +195,7 @@ function create(opt) {
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / .7071; };
   const R = Object.assign({}, RAT, opt.rat), los = S.los, L = lineup(S.o, S.flip), TM = opt.team || {}, TO = TM.o || {}, TD = TM.d || [];
   const P = S.p = [];
-  const add = (id, team, x, y, max, extra) => P.push(Object.assign({ i: P.length, id, team, x, y, vx: 0, vy: 0, max, acc: 13, stun: 0, cd: 0, wp: null, wi: 0, end: 'sit', wait: 0, juke: 0, jcd: 0, react: 0, special: '', k: AVG, mot: 0, sx: x, sy: y, jet: 0, job: '', z: null, man: null, hist: null, hx: null, hy: 0, hand: 0, ln: null, row: 0, imp: 0, held: false, vc: null, drive: 0, cut: -9, sharp: 0, flip: 0, late: 0, ph: 0, phT: 0, plant: 0, lev: 1, jump: 0, saw2: -9, lag: 0, bd: 0, bdT: 0, leap: 0, leapT: -9, whiff: 0, dive: 0, want: '', bite: 0, on: false, watch: false, saw: 0 }, extra));
+  const add = (id, team, x, y, max, extra) => P.push(Object.assign({ i: P.length, id, team, x, y, vx: 0, vy: 0, max, acc: 13, stun: 0, cd: 0, wp: null, wi: 0, end: 'sit', wait: 0, juke: 0, jcd: 0, react: 0, special: '', k: AVG, mot: 0, sx: x, sy: y, jet: 0, job: '', z: null, man: null, hist: null, hx: null, hy: 0, hand: 0, ln: null, row: 0, imp: 0, held: false, vc: null, drive: 0, cut: -9, sharp: 0, flip: 0, late: 0, ph: 0, phT: 0, plant: 0, lev: 1, jump: 0, saw2: -9, lag: 0, bd: 0, bdT: 0, leap: 0, leapT: -9, whiff: 0, dive: 0, want: '', bite: 0, rot: 0, on: false, watch: false, saw: 0 }, extra));
   const sp = b => b * (1 + gauss() * .018);
   const kO = id => skill(TO[id]); let sk = kO('QB');
   add('QB', 'O', L.QB.x, los + L.QB.y, sp(6.6 * R.spd * sk.spd), { k: sk, wp: L.QB.pts.map(q => [q[0], Math.min(los + q[1], BACK - 1.2)]), end: L.QB.end, wait: L.QB.wait });
@@ -196,13 +207,15 @@ function create(opt) {
   }
   const elig = P.slice(1, 5).sort((a, b) => a.sx - b.sx || a.sy - b.sy);
   const slot = P.slice(2, 5).sort((a, b) => Math.abs(a.sx) - Math.abs(b.sx))[0];
+  if (S.d.s) S.d = facing(S.d, elig.map(r => r.sx));
   const deeps = S.d.j.filter(j => ZONES[j] && ZONES[j][1] > 9).length; let nb = 0; const blitzers = S.d.j.filter(j => j === 'blitz' || j === 'delay' || j === 'fake').length;
   const side = rnd(), bx = (side < .5 ? -1 : 1) * (.6 + 1.6 * (side * 2 % 1)); /* a lone blitzer lines up either side of the ball */
   S.d.j.forEach((job, n) => {
     let x, y, e = { job }, sc = 7.85 * R.cov ** .5;
     if (job === 'blitz' || job === 'delay' || job === 'fake') { x = blitzers > 1 ? (nb++ ? 2.6 : -2.6) : bx; y = los + 7.4; sc = 8.15 * R.blitz; if (job === 'fake') { e.z = ZONES.hookM; sc = 7.85; } }
     else if (job.startsWith('man')) { const m = job === 'manI' ? slot : elig[+job[3] - 1]; e.man = m.i; e.hist = []; const mx = m.mot ? m.x : m.sx, help = S.d.j.includes('deepM') || S.d.j.includes('fake'); e.lev = m.id === 'C' ? -1 : (mx < 0 ? 1 : -1) * (help && Math.abs(mx) < 9 ? -1 : 1); /* inside leverage, unless there is help inside */ x = mx + e.lev * (m.id === 'C' ? .8 : .95); y = los + (los > 38 ? 4.6 : m.id === 'C' ? DEEP - .9 : DEEP); }
-    else { let z = ZONES[job]; if (deeps === 1 && z[1] > 9) { z = z.slice(); z[2] = 13; } e.z = z; x = z[0]; y = los + (z[1] > 9 ? 9.5 : z[1]); }
+    else { let z = ZONES[job]; if (deeps === 1 && z[1] > 9) { z = z.slice(); z[2] = 13; } e.z = z; x = z[0]; y = los + (z[1] > 9 ? 9.5 : z[1]);
+      const al = S.d.a && S.d.a[n]; if (al && al !== job && (ZONES[al] || /^man[1-4]$/.test(al))) { if (al.startsWith('man')) { const m = elig[+al[3] - 1]; x = m.sx + (m.id === 'C' ? -.8 : m.sx < 0 ? .95 : -.95); y = los + (los > 38 ? 4.6 : DEEP); } else { const q = ZONES[al]; x = q[0]; y = los + (q[1] > 9 ? 9.5 : q[1]); } if (hyp(x - z[0], y - los - Math.min(z[1], 9.5)) > 3.2) e.rot = ROT; } }
     add('D' + (n + 1), 'D', x, Math.min(y, BACK - 1.5), sp(sc * (sk = skill(TD[n])).spd), Object.assign(e, { k: sk }, e.man != null ? { acc: 15 } : null));
   });
   /* what the defence has learned about you: q quick throws, w how much they shade receiver k, run, rep the same call again.
@@ -276,11 +289,11 @@ function create(opt) {
   const flight = d => d / 22 + .1 + Math.max(0, d - 14) * .014;
   /* how long a defender needs to cover s yards when he is already moving at u towards the spot: he has to turn and get up to speed first */
   const reach = (s, u, v) => { u = Math.min(u, v); const da = (v * v - u * u) / (2 * AC); return s < da ? (Math.sqrt(u * u + 2 * AC * s) - u) / AC : (v - u) / AC + (s - da) / v; };
-  function look(r, w) { // the passer's view of one receiver. w is how long before the ball leaves his hand: he throws to where the man will be, not where he is
+  function look(r, w, shown) { // the passer's view of one receiver. w is how long before the ball leaves his hand: he throws to where the man will be, not where he is
     const q = P[S.passer < 0 ? S.carrier : S.passer], a = ahead(r, q, w), hw = .22 + (w || 0), dist = hyp(a[0] - q.x, a[1] - q.y), t = flight(dist);
     let m = 9, lane = 1;
     for (let k = 5; k < 10; k++) {
-      const d = P[k]; const ex = d.x + d.vx * hw, ey = d.y + d.vy * hw, gx = a[0] - ex, gy = a[1] - ey, l = hyp(gx, gy), g = .24 + reach(Math.max(0, l - REA), l > .1 ? (d.vx * gx + d.vy * gy) / l : 0, d.max) - t; if (g < m) m = g;
+      const d = P[k], still = shown && S.t < d.rot * FOOL ? 0 : 1; /* he saw where they lined up, and it takes a moment to believe they've swapped */ const ex = d.x + d.vx * hw * still, ey = d.y + d.vy * hw * still, gx = a[0] - ex, gy = a[1] - ey, l = hyp(gx, gy), g = .24 + reach(Math.max(0, l - REA), l > .1 ? (d.vx * gx + d.vy * gy) / l * still : 0, d.max) - t; if (g < m) m = g;
       const ux = (a[0] - q.x) / dist, uy = (a[1] - q.y) / dist, al = (d.x - q.x - HAND) * ux + (d.y - q.y) * uy;
       if (al > 1.2 && al < dist * .9) { const s = al / dist, z = 2.1 - .6 * s + .5 * G * t * t * s * (1 - s), off = Math.abs((d.x - q.x - HAND) * uy - (d.y - q.y) * ux) - Math.max(0, t * s - .28) * 5; if (z < 2.75 && off < .7) lane *= off < .2 ? .5 : .72; }
     }
@@ -343,7 +356,7 @@ function create(opt) {
       if (Math.abs(w.x) > 11) tx = Math.sign(w.x) * Math.min(Math.abs(tx), 12.1);
     }
     S.ball = { x0: q.x + HAND, y0: q.y, x1: tx, y1: ty, z0: 2.1, z1: 1.45, T, t: 0, x: q.x + HAND, y: q.y, z: 2.1, tried: 0, k: away ? -1 : k }; S.carrier = -1; S.next = []; S.via = ''; S.released = true; S.thrown = true; S.fwd = S.thrower = S.passer; S.tThrow = S.t; S.ev.push({ e: 'throw', by: S.passer, k });
-    for (let i = 5; i < 10; i++) P[i].react = (.16 + S.rnd() * .16) * (P[i].man != null ? 1.1 : P[i].z && P[i].z[1] <= 9 ? .8 : 1) /* a zone man has his eyes on the passer and goes on the throw, a man defender is watching his receiver */ * (1 - P[i].k.cov * .3) * S.quick * (RD ? P[i].sit === k && S.t < P[i].sitT + .3 ? .2 : P[i].over === k ? .25 : k === fk && fw > .2 ? 1 - .75 * Math.min(1, fw) : P[i].sit > 0 ? 1.35 : 1 : 1);
+    for (let i = 5; i < 10; i++) P[i].react = (.16 + S.rnd() * .16) * (P[i].man != null ? 1.1 : P[i].z && P[i].z[1] <= 9 ? .8 : 1) /* a zone man has his eyes on the passer and goes on the throw, a man defender is watching his receiver */ * (S.t < P[i].rot * .8 ? TURNED : 1) /* still on his way across, with his back half turned */ * (1 - P[i].k.cov * .3) * S.quick * (RD ? P[i].sit === k && S.t < P[i].sitT + .3 ? .2 : P[i].over === k ? .25 : k === fk && fw > .2 ? 1 - .75 * Math.min(1, fw) : P[i].sit > 0 ? 1.35 : 1 : 1);
     return true;
   };
   /* a moving player in the blitzer's lane, close enough that he has to slow down or go round. Contact isn't needed, and standing still is allowed */
@@ -479,7 +492,7 @@ function create(opt) {
     if (t < (S.toss ? .4 : S.o.fake ? 1.25 : S.passer ? .55 : .7)) return;
     const seen = rush < 3.4 ? 5 : Math.min(S.order.length, 1 + Math.floor(Math.max(0, t - (S.order[0] || S.sn ? .7 : 1.25)) / S.pace)); if (S.tick % 16 === 0) for (let i = 0; i < 5; i++) S.see[i] = S.see[i] * .5 + (S.rnd() - .5) * .3;
     S.eye = S.order[Math.min(S.order.length, Math.max(1, seen)) - 1];
-    let bv = -99, bk = -1; for (let i = 0; i < seen && i < S.order.length; i++) { const k = S.order[i]; if (k === S.passer) continue; const w = worth(k, look(P[k], WIND)); const v = w.v - i * .03 + (k === 0 && i === 0 && w.pc > .5 && !S.sn ? .8 : 0); if (v > bv) { bv = v; bk = k; } }
+    let bv = -99, bk = -1; for (let i = 0; i < seen && i < S.order.length; i++) { const k = S.order[i]; if (k === S.passer) continue; const w = worth(k, look(P[k], WIND, 1)); const v = w.v - i * .03 + (k === 0 && i === 0 && w.pc > .5 && !S.sn ? .8 : 0); if (v > bv) { bv = v; bk = k; } }
     let thr = (S.tryPts ? .35 : 1) * (TA - Math.max(0, (S.toss ? t + TW : S.t) - T0) * TB - (rush < 4.2 ? .35 : 0) - (rush < 2.6 ? .5 : 0) + (S.t < 3.2 && S.hes ? .6 : 0) + (S.humanD && S.t < 2.5 ? .18 : 0)); if (S.t > 6.3) thr = -5;
     if (bk >= 0 && bv > thr) { S.arm = bk; S.armT = S.t + WIND; S.eye = bk; }
     else if (S.toss && q.y > los - 9 && los < GOAL - 5 && t > .8 && openLane(q)) { S.passer = -1; q.hx = null; } /* nobody at home: keep it and run */
@@ -536,12 +549,13 @@ function create(opt) {
   /* zone rules as they are taught: eyes on the quarterback, cover whoever is in your area, stay between two, nobody gets behind the deep man,
      and if your area is empty go and help. Leaning on his eyes is also how a quarterback moves you */
   function zone(d) {
+    if (S.t < d.rot && S.t < HOLD) { vel(d, 0, 0); return; } /* he has to stay put until the snap, or he gives it away */
     const z = d.z, deep = z[1] > 9, near = los > 38, eye = S.carrier === S.passer && S.t > .7 ? S.eye : -1; let zy = Math.min(los + z[1], BACK - 2.2), best = null, two = null, bs = 1e9, ts = 1e9;
     if (deep && near) zy = Math.min(zy, GOAL + 6.5); else if (!deep && S.down >= 3 && !S.tryPts) zy = Math.min(zy + clamp(S.ltg - los - 1 - z[1], -.5, 3) * STK, BACK - 2.2); /* knows where the line to gain is */
     for (let k = S.elig0 ? 0 : 1; k < 5; k++) { if (k === S.carrier || S.sn && k === 0 && d.wake != null && S.t < d.wake) continue; const r = P[k], x = r.x + r.vx * .3, y = r.y + r.vy * .3, dep = y - los; if (Math.abs(x - z[0]) > z[2] || dep < z[3] - (deep ? 2 : 0) || dep > z[4]) continue; const s = (deep ? -y - Math.max(0, r.vy) /* the fastest man upfield, not just the deepest */ + Math.abs(x - d.x) * .35 : hyp(x - d.x, (y - d.y)) - (dep > 2 ? 1 : 0) + (dep > 9 ? 3.5 : 0)) - (k === eye ? EYE : 0); if (s < bs) { two = best; ts = bs; bs = s; best = r; } else if (s < ts) { ts = s; two = r; } }
     if (!best) { let h = null, hs = HELP; for (let k = 1; k < 5; k++) { if (k === S.carrier) continue; const r = P[k], dep = r.y + r.vy * .3 - los; if (dep < 1) continue; let q = Math.abs(r.x + r.vx * .3 - z[0]) - z[2] + (deep ? Math.max(0, 9 - dep) * .5 : Math.max(0, dep - 12)) - (k === eye ? 2 : 0); for (let i = 5; i < 10; i++) if (i !== d.i && P[i].job !== 'blitz' && hyp(P[i].x - r.x, P[i].y - r.y) < 2.5) q += 1.5; if (q < hs) { hs = q; h = r; } }
       if (h && S.t > .8) { const w = .5; go(d, clamp(z[0] + (h.x + h.vx * .3 - z[0]) * w, -HW + 1, HW - 1), deep ? Math.min(Math.max(zy, h.y + h.vy * .3 + 3), BACK - 1) : Math.min(zy + (clamp(h.y - zy, -2, 4)) * w, BACK - 1), d.max * .85, true); return; }
-      go(d, z[0] + clamp(P[Math.max(0, S.passer)].x * .12, -1, 1), zy, d.max * (deep ? .75 : .7), true); return; }
+      const run = S.t < d.rot; /* an invert: he isn't where his job is yet, so he turns and runs there */ go(d, z[0] + clamp(P[Math.max(0, S.passer)].x * .12, -1, 1), zy, d.max * (run ? 1 : deep ? .75 : .7), !run); return; }
     let bx = best.x + best.vx * .18, by = best.y + best.vy * .18; if (two && !deep) { const g = clamp(1 - (ts - bs) / 5, 0, 1) * MIDW; bx += (two.x + two.vx * .18 - bx) * g; by += (two.y + two.vy * .18 - by) * g; }
     const w = deep ? z[2] > 12 ? .35 /* the only deep man stays in the middle and leans */ : .55 : .86, tx = clamp(z[0] + (bx - z[0]) * w, -HW + .8, HW - .8), ty = deep ? Math.min(Math.max(zy - 1.5, by + (near ? 1.2 : TOP)), BACK - 1) : Math.min(by + .45, los + z[4] + 1, BACK - 1);
     go(d, tx, ty, d.max * .96, true);
