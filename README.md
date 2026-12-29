@@ -1,6 +1,6 @@
 # FLAG27
 
-An unofficial, player-made 3D flag football game with 108 British and Irish flag football clubs. Not connected to BAFA or AFI.
+An unofficial, player-made 3D flag football game with 108 British and Irish flag football clubs, and 35 countries for the World Championship and the Euros. Not connected to BAFA, AFI or IFAF.
 
 Open the page on a phone and add it to your home screen. It then opens full screen and works without signal.
 
@@ -10,5 +10,5 @@ Accounts are optional. They run on Firebase, and what the game keeps is listed u
 
 Notifications are optional too, and off until somebody turns them on. `push/` is the small server that sends them, which runs on a free Cloudflare account.
 
-- Results and fixtures: bafanffl.leaguerepublic.com and americanfootball.ie
+- Results and fixtures: bafanffl.leaguerepublic.com and americanfootball.ie. National teams: the 2026 World Championships and 2025 European Championships, from Wikipedia and IFAF
 - 3D: three.js r128 (MIT). Player bodies: MakeHuman (CC0). Lettering: Barlow, Barlow Condensed and Quantico (Open Font License)
