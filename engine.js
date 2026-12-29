@@ -396,8 +396,8 @@ function create(opt) {
   /* Open-field defence as it is coached. The nearest man who can get in front breaks down: he slows, gets wide and low, stays between the runner and
      the goal and takes one side away. Team-mates close the side he leaves open, and the deepest man stays over the top in case the runner gets out. */
   function roles(c) {
-    S.rt = S.tick; const u = S.ctl; let f = null, fs = 1e9, l = null, lu = 0; const on = []; S.hT = 9; S.hS = 0;
-    for (let k = 5; k < 10; k++) { const d = P[k]; if (d.react > 0 || d.stun > .12) continue; const dx = d.x - c.x, up = d.y - c.y, q = hyp(dx, up); if (up - Math.max(0, c.vy) * Math.max(0, Math.abs(dx) - 1) / d.max < .5 || u && u.k === k && q > 3 && hyp(u.mx, u.my) > .15) continue; on.push(d); const s = q - (d === S.rF ? 1.2 : 0); if (s < fs) { fs = s; f = d; } }
+    S.rt = S.tick; let f = null, fs = 1e9, l = null, lu = 0; const on = []; S.hT = 9; S.hS = 0;
+    for (let k = 5; k < 10; k++) { const d = P[k]; if (d.react > 0 || d.stun > .12) continue; const dx = d.x - c.x, up = d.y - c.y, q = hyp(dx, up); if (up - Math.max(0, c.vy) * Math.max(0, Math.abs(dx) - 1) / d.max < .5 || held(k) && q > 3 && hyp(held(k).mx, held(k).my) > .15) continue; on.push(d); const s = q - (d === S.rF ? 1.2 : 0); if (s < fs) { fs = s; f = d; } }
     S.rF = f; const near = Math.min(GOAL - c.y, S.ltg > c.y ? S.ltg - c.y : 99); S.rN = near < 5 || !S.thrown && c.y < los + .5;
     if (f && near > 7) for (const d of on) { const up = d.y - c.y; if (d !== f && up > f.y - c.y + 2.5 && up > 5 && up > lu) { lu = up; l = d; } } S.rL = l;
     if (f) for (let k = 5; k < 10; k++) { const d = P[k]; if (d === f || d === l || d.react > .2 || d.stun > .2) continue; let t = hyp(d.x - c.x, d.y - c.y) / d.max; for (let i = 0; i < 3; i++) t = Math.max(0, hyp(d.x - c.x - c.vx * t, d.y - c.y - c.vy * t * .8) - 1.2) / d.max; /* only help that can really get there counts */ if (t < S.hT) { S.hT = t; S.hS = d.x > c.x ? 1 : -1; } }
@@ -417,6 +417,8 @@ function create(opt) {
     const t = Math.min(q / d.max, 1.1); if (S.rF && up > -1) go(d, clamp(c.x + c.vx * t * .85 - S.rS * Math.min(.9, q * .25), -HW, HW), c.y + c.vy * t * .85 + .2, d.max); else pursue(d, c);
   }
   /* a defender you control. leap: arms up or a jump. want: go and get the ball in the air, to pick it off or just knock it down. dive: throw yourself at the flag. place: where he lines up */
+  /* who is on this player's stick. One human, or two when friends play each other: S.ctl and S.ctl2 */
+  const held = i => S.ctl && S.ctl.k === i ? S.ctl : S.ctl2 && S.ctl2.k === i ? S.ctl2 : null;
   S.leap = function (d) { if (d.leap > 0 || d.stun > 0) return false; d.leap = .46; d.leapT = S.t; S.ev.push({ e: 'leap', k: d.i }); return true; };
   S.want = function (d, w) { if (w && (!S.ball || S.ball.dead || S.ball.back || S.ball.k < 0)) return false; if (d.want === w) return false; d.want = w; if (w) S.ev.push({ e: 'want', k: d.i, w }); return true; };
   S.dive = function (d) { const c = P[S.carrier]; if (!c || c.team === d.team || d.dive > 0 || d.stun > 0) return false; const t = .22, x = c.x + c.vx * t - d.x, y = c.y + c.vy * t - d.y, q = hyp(x, y) || 1; d.dive = .3; d.dx = x / q; d.dy = y / q; d.cd = 0; S.ev.push({ e: 'dive', k: d.i }); return true; };
@@ -548,15 +550,15 @@ function create(opt) {
   const isRun = k => k >= 0 && k < 5 && S.released && (k !== S.passer || P[k].y > los);
   S.tick = 0;
   S.step = function () {
-    if (!S.live) return; const u = S.ctl; S.tick++; S.t += DT;
+    if (!S.live) return; S.tick++; S.t += DT;
     for (const p of P) { if (p.stun > 0) p.stun -= DT; if (p.cd > 0) p.cd -= DT; if (p.juke > 0) p.juke -= DT; if (p.jcd > 0) p.jcd -= DT; if (p.bd > 0 && p !== S.rF) { p.bd = Math.max(0, p.bd - DT / .25); if (!p.bd) p.bdT = 0; } if (p.flip > 0) p.flip -= DT; if (p.jump > 0) { p.jump -= DT; if (p.jump <= 0) p.flip = .35; } if (p.leap > 0) p.leap -= DT; }
     for (let k = 5; k < 10; k++) { const d = P[k]; if (d.man != null) { const r = P[d.man]; if (!d.hist.length) for (let i = 0, lag = clamp(Math.round(8 + (r.k.rte - d.k.cov) * 2.6), 4, 13); i < lag; i++) d.hist.push([r.x, r.y, r.vx, r.vy]); d.hist.push([r.x, r.y, r.vx, r.vy]); if (!d.lag) d.lag = d.hist.length - 1; if (r.cut > d.saw2) { d.saw2 = r.cut; d.late = Math.round(LATE * r.sharp * (1 - d.k.cov * .35)); } if (d.late > 0) d.late--; else { d.hist.shift(); if (d.hist.length > d.lag && S.tick & 1) d.hist.shift(); } } } /* a sharp cut is seen a beat late, then caught up with */
     if (!S.fakeDone && S.t > .75) { S.fakeDone = true; S.ev.push({ e: 'fake' }); for (let k = 5; k < 10; k++) { const d = P[k]; if (d.job !== 'blitz' && d.job !== 'delay' && S.rnd() < (d.z && d.z[1] > 9 ? .15 : .42) /* the deep men are taught never to step up on a fake */ + (RD ? .35 * RD.run : 0)) d.bite = .35 + S.rnd() * .4; } }
     const cNow = S.carrier;
     for (const p of P) {
-      const isC = p.i === S.carrier, mine = u && u.k === p.i && hyp(u.mx, u.my) > .15;
+      const isC = p.i === S.carrier, u = held(p.i), mine = u && hyp(u.mx, u.my) > .15;
       if (p.dive > 0) { p.dive -= DT; p.hand = .5; p.vx = p.dx * 9.6; p.vy = p.dy * 9.6; const c = P[S.carrier]; if (c && c.team !== p.team && hyp(c.x - p.x, c.y - p.y) < 1.45 && !p.cd) { p.dive = 0; if (S.pull(p, 2)) return; } else if (p.dive <= 0) { p.stun = .9; p.dive = 0; S.ev.push({ e: 'miss', k: p.i }); } }
-      else if (p.want && S.ball && !S.ball.dead && !(p.stun > .12)) { p.hand = .5; hawk(p, u && u.k === p.i ? u : null); }
+      else if (p.want && S.ball && !S.ball.dead && !(p.stun > .12)) { p.hand = .5; hawk(p, u); }
       else if (mine) { const m = Math.min(1, hyp(u.mx, u.my)) * (p.team === 'D' && p.stun > .1 ? .3 : 1) /* a missed flag costs you a stride */, n = hyp(u.mx, u.my); vel(p, u.mx / n * p.max * m, u.my / n * p.max * m); if (p.juke > .3) p.vx += u.mx * 14 * DT; p.hx = null; p.hand = .5;
         /* ease off in front of the runner and he drops into the stance too */ if (p.team === 'D' && isRun(cNow)) { const c = P[cNow], v = hyp(p.vx, p.vy); if (p.y > c.y - .2 && hyp(p.x - c.x, p.y - c.y) < 5 && v < 4.6) p.bd = Math.min(1, p.bd + DT / .18 + (S.rF === p ? 0 : DT / .25)); else if (S.rF === p) p.bd = Math.max(0, p.bd - DT / .25); } }
       else if (p.team === 'D') { if (p.hand > 0) p.hand -= DT; defend(p); }
@@ -616,7 +618,7 @@ function create(opt) {
       }
       if (S.t > 7 && c.i === S.sn && !S.released) return foul('Delay of pass (7 seconds)', 'O', 0, los, 'LOD');
       const foes = c.team === 'O' ? [5, 10] : [0, 5];
-      for (let k = foes[0]; k < foes[1]; k++) { const d = P[k]; if (d.cd > 0 || d.stun > 0) continue; if (u && u.k === k && (d.hand > 0)) continue; if (hyp(c.x - d.x, c.y - d.y) < 1.3 + .2 * (d.bd || 0) && S.pull(d)) return; }
+      for (let k = foes[0]; k < foes[1]; k++) { const d = P[k]; if (d.cd > 0 || d.stun > 0) continue; if (held(k) && d.hand > 0) continue; if (hyp(c.x - d.x, c.y - d.y) < 1.3 + .2 * (d.bd || 0) && S.pull(d)) return; }
     }
     if (S.t > 16) end(S.ball ? 'inc' : 'down', 0, c ? c.y : los, {});
   };

@@ -19,7 +19,7 @@ const texs = {}, px = (r, g, b, a) => { const t = new T.DataTexture(new Uint8Arr
 const load = (f, u, k) => { const q = texs[f]; if (q && q.done) { u[k].value = q.t; return; } if (q) { q.on.push([u, k]); return; } const o = texs[f] = { on: [[u, k]] }; wait.push(new Promise(r => { const url = 'tex/' + f + '.webp', put = (src, bad) => new T.TextureLoader().load(src, t => { t.anisotropy = 4; o.t = t; o.done = true; o.on.forEach(([a, b]) => { a[b].value = t; }); if (src !== url) URL.revokeObjectURL(src); r(); }, undefined, bad);
     const go = n => { const bad = () => n ? setTimeout(() => go(n - 1), 900) : r(); fetch(url).then(q => { if (!q.ok) throw 0; return q.blob(); }).then(b => put(URL.createObjectURL(b), bad)).catch(() => put(url, bad)); }; go(3); })); };
 const FN = `
-uniform vec3 uShirt,uShorts,uTrim,uSkin,uHair,uSock,uBoot,uBelt,uYokeA,uYokeB;uniform float uRef,uGlove,uBand,uYoke,uSide,uBeard;uniform vec2 uSh,uEyeC,uBrow;uniform sampler2D uNum,tSkin,tKit,tFold;varying vec3 vB;varying vec3 vA;varying vec2 vU;
+uniform vec3 uShirt,uShorts,uTrim,uSkin,uHair,uSock,uBoot,uBelt,uYokeA,uYokeB;uniform float uRef,uGlove,uBand,uYoke,uSide,uBeard,uVest;uniform vec2 uSh,uEyeC,uBrow;uniform sampler2D uNum,tSkin,tKit,tFold,uCity;varying vec3 vB;varying vec3 vA;varying vec2 vU;
 float hs(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float ed(float a,float v){float w=fwidth(v)*.75+1e-5;return smoothstep(a-w,a+w,v);}
@@ -38,7 +38,9 @@ vec4 dress(vec3 p,out float ro,out float cl,out float sk){
   float side=ed(.175,x)*(1.-ed(1.42,y))*(1.-step(.5,arm));c=mix(c,uTrim,side*.9*step(uRef,.5)*uSide);
   if(uYoke>.5){float m=max(smoothstep(.3,.5,arm),ed(0.,x-.115-(1.57-y)*.62)*ed(1.3,y));float u=y*1.15+x*.75+sin(x*46.+p.z*9.)*.006,v=x*1.1-y*.5+p.z*.35;float barb=abs(fract(u*27.)-.5);float cut=abs(fract(v*13.+floor(u*27.)*.37)-.5);float ln=max(1.-ed(.17,barb),(1.-ed(.05,cut))*.85);c=mix(c,mix(uYokeA,uYokeB,ln),m);}
   if(uRef>.5)c=mix(vec3(.9),vec3(.02),step(.5,fract((arm>.4?q*9.:p.x*9.)+.25)));
-  float tr=max(ed(.83,vA.z),ed(.8,-vA.z));c=mix(c,uRef>.5?vec3(.02):uTrim,tr);
+  float bv=step(-.02,p.z);if(uVest>.5){vec2 w=vec2(mix(p.x,-p.x,1.-bv)/.44+.5,(y-1.035)/.225);if(w.y<1.&&w.x>0.&&w.x<1.)c=mix(c,vec3(.072,.07,.078),texture2D(uCity,w).a);}
+  float tr=max(ed(.83,vA.z),ed(.8,-vA.z));c=mix(c,uRef>.5?vec3(.02):uTrim*(uVest>.5?mix(.6,1.,ed(1.47,y)):1.),tr);
+  if(uVest>.5){float e=ed(.3,arm)*(1.-ed(.52,arm));c=mix(c,uTrim*mix(.6,1.,ed(1.47,y)),e);if(arm>.52){if(q>.098)al=0.;c=min(lin(texture2D(tSkin,vec2(.726,.945)).rgb)*uSkin,vec3(.95));cl=0.;sk=1.;ro=.56;}}
   float bk=step(-.02,p.z);vec2 uv=(vec2(mix(p.x,-p.x,1.-bk),y)-vec2(0.,mix(1.325,1.335,bk)))/mix(.235,.27,bk)+.5;if(uRef<.5&&uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.&&arm<.5){vec4 t=texture2D(uNum,uv);c=mix(c,t.rgb*t.rgb,clamp(t.a*1.03-.03,0.,1.));}
  }else if(k==2){c=uShorts;cl=1.;ro=.82;c=mix(c,uTrim,(1.-ed(.684,p.y))*step(uRef,.5)*uSide);}
  else if(k==3){c=uBelt;ro=.42;float b=1.-ed(.027,ax);c=mix(c,vec3(.5),b*step(p.z,0.));}
@@ -52,11 +54,11 @@ vec4 dress(vec3 p,out float ro,out float cl,out float sk){
 `;
 function material(b) { const u = b.u, m = new T.MeshStandardMaterial({ skinning: true, roughness: .8, metalness: 0, side: T.DoubleSide }); m.extensions = { derivatives: true }; m.u = u; m.alphaToCoverage = true; m.shadowSide = T.FrontSide;
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aX;varying vec3 vB;varying vec3 vA;varying vec2 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=position;vA=aX;vU=uv;').replace('#include <project_vertex>', `#include <project_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aX;uniform float uVest;uniform vec2 uSh;varying vec3 vB;varying vec3 vA;varying vec2 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=position;vA=aX;vU=uv;if(uVest>.5&&abs(aX.x-1.)<.5){float m=smoothstep(uSh.x-.005,uSh.x+.05,abs(position.x)-max(0.,1.2-position.y)*.35);float q=(abs(position.x)-uSh.x)*.5-(position.y-uSh.y)*.866;transformed-=normal*(.012+.013*smoothstep(.02,.09,q))*m;}').replace('#include <project_vertex>', `#include <project_vertex>
 {float d=-mvPosition.z,k=aX.x,e=min(.012,d*d*.00004)*(k>5.5&&k<6.5?1.:k>4.5?-.7:0.);float z=mvPosition.z-e;gl_Position.z=(projectionMatrix[2][2]*z+projectionMatrix[3][2])/(-z)*gl_Position.w;}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FN).replace('#include <map_fragment>', 'float dRo,dCl,dSk;diffuseColor=dress(vB,dRo,dCl,dSk);float aa=(diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.0001)+.5;if(aa<=0.)discard;diffuseColor.a=min(aa,1.);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=dRo;')
       .replace('#include <normal_fragment_maps>', `{int k=int(vA.x+.5);vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
-        if(k==1||k==2){vec3 t=texture2D(tFold,vU).xyz*2.-1.;vec2 a=dFdx(vU),b=dFdy(vU);float dt=a.x*b.y-a.y*b.x;if(abs(dt)>1e-14){vec3 S=(dx*b.y-dy*a.y)*sign(dt),R=(dy*a.x-dx*b.x)*sign(dt);float l=max(dot(S,S),dot(R,R));if(l>0.)normal=normalize(normal*t.z+(S*t.x+R*t.y)*inversesqrt(l)*2.*(gl_FrontFacing?1.:-1.));}}
+        if((k==1||k==2)&&dSk<.5){vec3 t=texture2D(tFold,vU).xyz*2.-1.;vec2 a=dFdx(vU),b=dFdy(vU);float dt=a.x*b.y-a.y*b.x;if(abs(dt)>1e-14){vec3 S=(dx*b.y-dy*a.y)*sign(dt),R=(dy*a.x-dx*b.x)*sign(dt);float l=max(dot(S,S),dot(R,R));if(l>0.)normal=normalize(normal*t.z+(S*t.x+R*t.y)*inversesqrt(l)*2.*(gl_FrontFacing?1.:-1.));}}
         vec3 q=vB;float n=(vn(q*vec3(17.,8.,17.)+3.)*.62+vn(q*vec3(38.,20.,38.))*.24)*dCl*.007+(vn(q*420.)*.00009+vn(q*190.)*.00012)*dSk+(k==5&&vA.z>.1?vn(q*210.)*.0035:0.);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dd=dot(dx,r1);vec3 gr=sign(dd)*(dFdx(n)*r1+dFdy(n)*r2);normal=normalize(abs(dd)*normal-gr);}`)
       .replace('#include <aomap_fragment>', 'float ao=mix(.38,1.,vA.y);reflectedLight.indirectDiffuse*=ao;reflectedLight.directDiffuse*=mix(.6,1.,ao);reflectedLight.indirectSpecular*=ao;float fr=1.-saturate(dot(normalize(vViewPosition),normal));reflectedLight.indirectDiffuse+=diffuseColor.rgb*pow(fr,3.)*.5*ao;reflectedLight.directDiffuse+=dSk*diffuseColor.rgb*vec3(.10,.018,.008)*ao;'); };
   m.customProgramCacheKey = () => 'squad1'; return m; }
