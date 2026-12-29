@@ -139,7 +139,7 @@ function make(i, fine, gi) { gi = gi == null ? i % 4 : gi;
   b.bone = bone; let m = b.mat = material(); const mesh = b.mesh = window.Man ? Man.wear(b, i, m.u) : new T.SkinnedMesh(geo(gi, fine), m); m = b.mat; mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; g.add(bone.hips); g.add(mesh); g.updateMatrixWorld(true); mesh.bind(new T.Skeleton(BN.map(n => bone[n]))); m.u.uHk.value = VAR[gi].hair;
   const M = b.M = { flag: new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .6 }) };
   const strip = p => { const q = new T.Group(), a = new T.Mesh(flagG, M.flag), r = new T.Group(), c = new T.Mesh(flagG, M.flag); a.castShadow = c.castShadow = true; r.position.y = -.228; r.add(c); q.add(a, r); q.low = r; p.add(q); return q; };
-  b.flags = [-1, 1].map(s => { const q = strip(bone.hips); q.rotation.y = s * 1.35; if (b.man) { const w = new T.Group(); w.position.set(s * (b.man.hip + .008), -.012, .02); w.rotation.z = s * .1; bone.hips.add(w); w.add(q); } else q.position.set(s * .2, -.02, .02); return q; }); b.helds = [bone.handL, bone.handR].map((h, i) => { const q = strip(h); q.position.set(i ? .05 : -.05, -.09, -.01); q.visible = false; q.paint = mt => q.traverse(o => { if (o.isMesh) o.material = mt; }); return q; });
+  b.flags = [-1, 1].map(s => { const q = strip(bone.hips); q.rotation.y = s * 1.35; if (b.man) { const w = new T.Group(); w.position.set(s * (b.man.hip + .008), -.012, .02); w.rotation.z = s * .1; bone.hips.add(w); w.add(q); q.hang = w; } else q.position.set(s * .2, -.02, .02); return q; }); b.helds = [bone.handL, bone.handR].map((h, i) => { const q = strip(h); q.position.set(i ? .05 : -.05, -.09, -.01); q.visible = false; q.paint = mt => q.traverse(o => { if (o.isMesh) o.material = mt; }); return q; });
   return b;
 }
 const turn = (a, b, k) => { let d = (b - a) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return a + d * k; };
@@ -218,7 +218,7 @@ function pose(b, x, y, vx, vy, dt, o, Z) {
     const P = F.at; if (P && dt > 0) { const ex = px - P[0], ez = pz - P[1], ey = py - P[2], el = Math.hypot(ex, ez, ey), mx = (7 + 2.5 * Math.max(s, v)) * dt + jump; if (el > mx) { const kk = mx / el; px = P[0] + ex * kk; pz = P[1] + ez * kk; py = P[2] + ey * kk; } }
     const rt = cl(wrap(yw - b.face - hipYaw), -.95, .95); F.ry = F.ry == null ? rt : F.ry + cl(rt - F.ry, -11 * dt, 11 * dt); yw = b.face + hipYaw + F.ry;
     if (sw) pitch = mixn(pitch, (F.n || 0) + mixn(-.3, .12, ss(.1, .6, F.t)), sw); if (F.fp != null) pitch = F.fp + cl(pitch - F.fp, -24 * dt, 24 * dt); F.fp = pitch; if (pitch < 0) py = Math.max(py, SOLE * Math.cos(pitch) - (TOE + (F.on ? 0 : .05)) * Math.sin(pitch) - .004);
-    const ddx = px - x, ddz = pz - wz, lx = ddx * cf - ddz * sf, lz = ddx * sf + ddz * cf, ly = hipYaw + F.ry; F.n = -solve(B, n, sg, lx, py, lz, ly, hipYaw);
+    const sc = b.sc || 1, ddx = px - x, ddz = pz - wz, lx = (ddx * cf - ddz * sf) / sc, lz = (ddx * sf + ddz * cf) / sc, ly = hipYaw + F.ry; F.n = -solve(B, n, sg, lx, py, lz, ly, hipYaw);
     F.at = [px, pz, py, yw, pitch]; qB.setFromAxisAngle(aY, ly).multiply(qF.setFromAxisAngle(aX, pitch)); B['foot' + n].quaternion.copy(qA.conjugate().multiply(qB)); }
   /* arms: opposite the legs, elbows closing in front and opening behind; short and tight in a backpedal */
   const k = ss(1, 7, s); for (let i = 0; i < 2; i++) { const sg = i ? 1 : -1, n = i ? 'R' : 'L', w = -Math.cos(PI2 * (G.ph + (i ? 0 : .5) + .04)); // -1 behind, 1 in front
