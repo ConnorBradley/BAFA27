@@ -22,8 +22,8 @@ if (SW && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.
   SW.addEventListener('controllerchange', function () { if (going) location.reload(); else if (had) offer(); had = true; }); // had: the very first install is not an update
   document.addEventListener('visibilitychange', function () { look(); }); setInterval(look, 600000); setInterval(function () { if (upd) tidy(); }, 700);
 }
-/* the screen stays on while a match is being played */
-var lock = null, want = function () { var a = document.getElementById('app'); return a && a.dataset.mode === 'match' && !document.hidden; };
+/* the screen stays on while a match is being played, or waited for */
+var lock = null, want = function () { var a = document.getElementById('app'); return a && (a.dataset.mode === 'match' || window.__fives && window.__fives.N) && !document.hidden; };
 function awake() { if (!navigator.wakeLock) return; if (want() && !lock) navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }).catch(function () { }); else if (!want() && lock) { lock.release().catch(function () { }); lock = null; } }
 setInterval(awake, 4000); document.addEventListener('visibilitychange', awake);
 /* how to install it. Shown until it is installed or waved away */
