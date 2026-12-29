@@ -153,7 +153,7 @@ const ALT = { 49: ['#ffffff', '#141414', '#e0a21b'], 2: ['#ffffff', '#141414', '
     'Dunboyne Wildcats': { shirt: '#17151a', des: [1, '#dc5a93'], vest: 1, trim: '#ea6ea8', num: '#ffffff', edge: '#17151a', word: ['WILDCATS', 152, 52], wedge: '#17151a', at: [196, 78, .22], short: '#141416', sock: '#f2f2f2', flag: '#ea6ea8' },
     'Belfast Knights': { shirt: '#f6c516', arm: '#17171a', trim: '#17171a', num: '#17171a', edge: '#f6c516', word: ['KNIGHTS', 66, 46], at: [128, 152, .62], short: '#17171a', sock: '#17171a', flag: '#f6c516' },
     'Belfast Trojans': { shirt: '#0f7a52', vest: 1, trim: '#ffffff', num: '#ffffff', edge: '#0a4a32', word: ['Trojans', 74, 56], at: [128, 156, .52], short: '#151517', sock: '#151517', flag: '#ffffff' },
-    'Craigavon Cowboys': { shirt: '#ef5a1c', des: [6, '#c4410e'], trim: '#17171a', num: '#ffffff', edge: '#17171a', word: ['COWBOYS', 66, 44], wedge: '#17171a', at: [128, 152, .62], short: '#17171a', sock: '#17171a', flag: '#ef5a1c' },
+    'Craigavon Cowboys': { shirt: '#0f0f11', des: [20, '#d4541c'], vest: 1, vn: 1, trim: '#d8581c', num: '#ffffff', edge: '#0f0f11', ew: 20, bk: 1, mark: [['star', 192, 62, 21, '#d8581c', '#ffffff']], at: [128, 62, .27], tall: 1.2, short: '#17171a', sock: '#17171a', flag: '#ef5a1c' },
     'North Down Dragons': { shirt: '#10161a', des: [6, '#1b5a61'], trim: '#1fa3a8', num: '#3cc0c4', edge: '#0a0f12', word: ['DRAGONS', 68, 46], wedge: '#0a0f12', at: [128, 152, .6], short: '#121417', sock: '#121417', flag: '#1fa3a8' },
     'Westmeath Minotaurs': { shirt: '#6a2cb8', trim: '#141416', num: '#17131c', edge: '#ffffff', short: '#141416', sock: '#f2f2f2', flag: '#f2d23c' },
     'South Dublin Panthers': { shirt: '#f5f5f2', trim: '#16264a', num: '#b39a58', edge: '#16264a', word: ['PANTHERS', 62, 42], wcol: '#16264a', at: [128, 150, .66], short: '#16213f', sock: '#f5f5f2', flag: '#b39a58' },
@@ -167,6 +167,7 @@ const ALT = { 49: ['#ffffff', '#141414', '#e0a21b'], 2: ['#ffffff', '#141414', '
   AWAY = {
     /* from a photo of the shirt itself */
     'Manchester Crows': { shirt: '#f6f6f4', des: [17, '#561029', '#f6f6f4'], vest: 1, vn: .028, trim: '#e3e5e8', num: '#561029', edge: '#ffffff', ew: 18, nmc: '#561029', bk: 1, mark: [['crow', 128, 38, 20, '#561029']], at: [128, 154, .96], tall: 1.34, short: '#f4f4f2', sock: '#f4f4f2', flag: '#e0202c' },
+    'Craigavon Cowboys': { shirt: '#ef5a1c', des: [6, '#c4410e'], trim: '#17171a', num: '#ffffff', edge: '#17171a', word: ['COWBOYS', 66, 44], wedge: '#17171a', at: [128, 152, .62], short: '#17171a', sock: '#17171a', flag: '#ef5a1c' },
     'Manchester Titans': { shirt: '#f6f6f5', vest: 2, vn: 1, trim: '#23499f', num: '#23499f', edge: '#d2c09a', ew: 15, word: ['MANCHESTER', 56, 31], at: [128, 150, 0.8], tall: 1.3, short: '#1f49a8', sock: '#f4f4f4', flag: '#f2c21e' },
     'Cardiff Hurricanes': { shirt: '#f6f7fa', vest: 2, trim: '#1f2c66', num: '#1f2c66', edge: '#f6f7fa', word: ['HURRICANES', 78, 40], mark: [['dot', 200, 46, 22, '#1f2c66']], at: [128, 150, 0.5], tall: 1.24, short: '#15161c', shs: [4, '#2b55c9'], sock: '#f2f2f2', flag: '#e0202c' },
     'Coventry Phoenix': { shirt: '#e8541f', trim: '#141414', num: '#141414', edge: '#ffffff', short: '#141416', sock: '#141416', flag: '#e8541f' },

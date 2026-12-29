@@ -57,7 +57,9 @@ vec4 dress(vec3 p,out float ro,out float cl,out float sk){
    else if(uDes<5.5){float m=ed(.148,x+abs(p.z)*.02)*(1.-step(.5,arm))*(1.-ed(1.44,y));vec2 d=vec2(p.z*62.,y*62.);float s=abs(fract(d.x+d.y)-.5),t=abs(fract(d.x-d.y)-.5);float ln=max(1.-smoothstep(.06,.13,s),1.-smoothstep(.06,.13,t));float sp=smoothstep(.56,.62,vn(vec3(p.z*46.,y*46.,p.x*20.)));c=mix(c,mix(uDA,uDB,max(ln*.75,sp)),m);}
    else if(uDes>7.5){float bk=step(-.02,p.z);
     /* a panel down each side: narrow under the arm, sweeping forward and widening to the hem */
-    if(uDes>18.5){float dn=1.-smoothstep(1.03,1.43,y);float zc=-.012-.038*dn*dn,hw=.021+.046*dn*dn;c=mix(c,uDA,(1.-ed(hw,abs(p.z-zc)))*ed(.07,x)*(1.-step(.5,arm)));}
+    /* rows of slanting dashes, all rising to the right as you look at them, front and back */
+    if(uDes>19.5){float sx=mix(-p.x,p.x,bk),dv=(y*.80-sx*.60)/.0185,du=y*.60+sx*.80,rw=floor(dv),rf=abs(fract(dv)-.5),dn=vn(vec3(du*13.+rw*5.7,rw*3.31,2.5)),wa=fwidth(dv)*.7+.02;float dm=(1.-smoothstep(.165-wa,.165+wa,rf))*smoothstep(.36,.36+fwidth(du)*13.+.03,dn);c=mix(c,uDA,dm*(1.-step(.5,arm)));}
+    else if(uDes>18.5){float dn=1.-smoothstep(1.03,1.43,y);float zc=-.012-.038*dn*dn,hw=.021+.046*dn*dn;c=mix(c,uDA,(1.-ed(hw,abs(p.z-zc)))*ed(.07,x)*(1.-step(.5,arm)));}
     else if(uDes<8.5)c=mix(c,uDA,shard(vec3(p.x,y,p.z)));
     else if(uDes<9.5){float v=y+max(0.,x-.1)*.55;float s=abs(fract(v*42.)-.5);c=mix(c,uDA,(1.-ed(.27,s))*ed(1.445,v)*(1.-ed(1.548,v))*ed(.105+(1.5-v)*.35,x)*(1.-ed(.72,arm)));}
     else if(uDes<10.5){float n=vn(vec3(p.x*15.+vn(p*21.)*2.2,y*13.+vn(p*17.+4.)*2.,p.z*15.));float n2=vn(p*vec3(44.,40.,44.));c=mix(c,uDA,smoothstep(.4,.8,n*.75+n2*.25)*.62);c=mix(c,uDB,(1.-smoothstep(1.05,1.24,y))*bk*.95);}
