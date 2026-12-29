@@ -65,9 +65,12 @@ const league = { on: !!PU, st: lg,
   peek: () => slow(fetch(PU + '/league').then(r => { if (!r.ok) throw fail(''); return r.json(); }), 8000),
   async feedback(x, w) { const h = { 'content-type': 'application/json' }; if (auth && auth.currentUser) h.authorization = 'Bearer ' + await auth.currentUser.getIdToken(); const r = await slow(fetch(PU + '/feedback', { method: 'POST', headers: h, body: JSON.stringify({ x, w }) }).catch(() => { throw fail('No connection. Try again when you’re online.'); })), j = await r.json().catch(() => ({})); if (!r.ok) throw fail(r.status < 500 && j.error || 'That didn’t send. Try again in a minute.'); },
   boss: o => call('/boss', o || { a: 'look' }) };
+/* ---------- real players in the game: anybody's copy fetches the list, and an account can put one player in it ---------- */
+const real = { on: !!PU, get: v => slow(fetch(PU + '/players?v=' + encodeURIComponent(v || '')).then(r => { if (!r.ok) throw fail(''); return r.json(); }), 10000),
+  async ask(o) { need(); const h = { 'content-type': 'application/json', authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, r = await slow(fetch(PU + '/claim', { method: 'POST', headers: h, body: JSON.stringify(o) }).catch(() => { throw fail('No connection. Try again when you’re online.'); })), j = await r.json().catch(() => ({})); if (!r.ok) throw fail(r.status < 500 && /^[A-Z]/.test(j.error || '') ? j.error : 'That didn’t work. Try again in a minute.'); return j; } };
 if (SW && PU) SW.addEventListener('message', e => { if (e.data && e.data.n) say('tap', e.data.n); });
 const Online = window.Online = {
-  st, push, league, busy: false, on: f => { subs.push(f); }, oops, load,
+  st, push, league, real, waking: () => !!kept('acc'), busy: false, on: f => { subs.push(f); }, oops, load,
   google: () => load().then(() => F.signInWithPopup(auth, Object.assign(new F.GoogleAuthProvider(), {}))),
   email: (e, p, fresh) => load().then(() => { if (fresh && p.length < 8) throw fail('Use at least 8 characters.'); return slow(fresh ? F.createUserWithEmailAndPassword(auth, e, p) : F.signInWithEmailAndPassword(auth, e, p)); }),
   reset: e => load().then(() => F.sendPasswordResetEmail(auth, e)),
