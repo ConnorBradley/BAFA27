@@ -1,7 +1,13 @@
-/* FLAG27 notifications. Runs on a free Cloudflare account.
+import { DurableObject } from 'cloudflare:workers';
+import { BAD, RUDE } from './words.js';
+/* FLAG27's little server: notifications, the Around the League chat, and feedback. Runs on a free Cloudflare account.
+
+   NOTIFICATIONS
    The game asks this to buzz a mate's phone when somebody challenges them, asks to be friends, or says yes to that.
    It never takes the game's word for it: it checks who is asking, then looks in the game's own database, as them, to see that the challenge or request is really there.
-   What it keeps (in KV): its own signing key; for each player who turned notifications on, the addresses of up to five of their phones; and for a minute to a week, that one player has buzzed another, so nobody can pester. */
+   What it keeps (in KV): its own signing key; for each player who turned notifications on, the addresses of up to five of their phones; and for a minute to a week, that one player has buzzed another, so nobody can pester.
+
+   THE CHAT AND FEEDBACK are in the League class near the end, with what they keep. */
 const enc = new TextEncoder(), HOUR = 3600, DAY = 86400;
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -77,16 +83,126 @@ async function ping(env, me, to, k) {
   return { n: codes.filter(c => c >= 200 && c < 300).length, codes };
 }
 
+/* ---------- Around the League: one chat for everybody, and the feedback box ----------
+   Anybody can read it. To post you need an account, and what you type goes through say() first.
+   What it keeps: messages for 30 days (2,000 at most) with who sent them; reports until somebody has dealt with them; who is banned; feedback until it is deleted; and for a day, a scrambled form of the network address feedback came from, so nobody can flood it. */
+const KEEP = 30 * DAY * 1e3, MOST = 2000, SHOW = 60, ROOM = 500, CARD = /^[\p{L}\p{N} .'’&-]{2,32}$/u;
+const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'i', '+': 't', '€': 'e' };
+const base = w => w.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, ''), plain = w => base(w).replace(/[^a-z0-9]/g, ''), leet = w => { const b = base(w); return b.replace(/[^a-z]/g, '').length <= b.replace(/[^0-9]/g, '').length ? '' : b.replace(/[0134578@$!|+€]/g, c => LEET[c]).replace(/[^a-z]/g, ''); };
+/* the ways one word might be spelled: as typed, with numbers read as letters, and with stretched letters shortened */
+const forms = w => { const o = new Set(); for (const q of [plain(w), leet(w)]) if (q) for (const z of [q, q.replace(/(.)\1{2,}/g, '$1'), q.replace(/(.)\1{2,}/g, '$1$1'), q.replace(/(.)\1+/g, '$1')]) if (z.length > 1) o.add(z); return [...o]; };
+const hit = (set, w) => forms(w).some(f => set.has(fnv(f)));
+/* tidies a message, or throws the reason it can't go up */
+export function wash(x, max) {
+  x = String(x == null ? '' : x).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\u2800\u3164]/gu, c => /[\n\u200d]/.test(c) ? c : '').replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim(); if (!x) throw new Bad(400, 'Type something first.'); if ([...x].length > max) throw new Bad(400, `That’s too long. Keep it to ${max} letters.`);
+  const T = x.split(' '), J = [], P = []; /* J: single words. P: two or three run together, in case one has been split up, matched exactly so 'an all star' isn't caught */ for (let i = 0; i < T.length; i++) { J.push(T[i]); for (const q of T[i].split(/[^\p{L}\p{N}@$!|+€]+/u)) J.push(q); if (i + 1 < T.length) P.push(T[i] + T[i + 1]); if (i + 2 < T.length) P.push(T[i] + T[i + 1] + T[i + 2]); } for (const m of x.match(/(?:(?<![\p{L}\p{N}])[\p{L}\p{N}@$!][ .,_*-]+){2,}[\p{L}\p{N}@$!](?![\p{L}\p{N}])/gu) || []) J.push(m);
+  if (J.some(q => q && hit(BAD, q)) || P.some(q => BAD.has(fnv(plain(q))) || BAD.has(fnv(leet(q))))) throw new Bad(400, 'That can’t go up here. Keep it friendly.');
+  return x.replace(/[\p{L}\p{N}@$!*'’]+/gu, w => hit(RUDE, w) || /^s?cunt/.test(plain(w)) && !/^scunthorpe/.test(plain(w)) || leet(w).includes('fuck') ? w[0] + '*'.repeat(Math.max(1, [...w].length - 1)) : w);
+}
+const LINK = /https?:|www\.|\b[\w-]+\.(com|net|org|co|uk|io|gg|me|ru|xyz|info|ie|link|ly|tv|app|dev|shop|site|online|club|fans|biz)\b/i, MAIL = /[\w.+-]+@[\w-]+\.\w/, TEL = /(?:\+\d{1,3}|(?<!\d)0)[\s().-]{0,2}\d(?:[\s().-]{0,2}\d){7,10}(?!\d)/;
+const say = x => { const t = wash(x, 240); if (MAIL.test(t) || TEL.test(t)) throw new Bad(400, 'Keep phone numbers and email addresses out of the chat. Anybody can read it.'); if (LINK.test(t)) throw new Bad(400, 'Links aren’t allowed in the chat.'); return t; };
+const n0 = (v, hi) => { v = Math.round(+v); if (!(v >= 0 && v <= hi)) throw new Bad(400, 'score'); return v; }, nm = s => { s = String(s || ''); if (!CARD.test(s) || wash(s, 32) !== s) throw new Bad(400, 'team'); return s; };
+/* the three cards the game can post for you: a result, a score to beat, and a live game going spare */
+const CARDS = {
+  r: d => ({ w: nm(d.w), o: nm(d.o), s: [n0(d.s && d.s[0], 199), n0(d.s && d.s[1], 199)], e: ['season', 'cup', 'live', 'match', 'final'].includes(d.e) ? d.e : 'match' }),
+  c: d => { if (!/^[\w-]{20,300}\.\w{1,8}$/.test(d.h)) throw new Bad(400, 'link'); return { h: d.h, s: n0(d.s, 24), w: nm(d.w), o: nm(d.o) }; },
+  v: d => { if (!/^[\w-]{20,300}\.\w{1,8}$/.test(d.h)) throw new Bad(400, 'link'); return { h: d.h, w: nm(d.w), l: [3, 5, 10].includes(d.l) ? d.l : 3 }; }
+};
+const tag = async id => b64(await crypto.subtle.digest('SHA-256', enc.encode('league:' + id))).slice(0, 12);
+export class League extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.q = (s, ...a) => ctx.storage.sql.exec(s, ...a).toArray(); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    this.q('CREATE TABLE IF NOT EXISTS m(i INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, id TEXT, p TEXT, u TEXT, c INTEGER, k TEXT, x TEXT, d TEXT, h INTEGER DEFAULT 0)'); this.q('CREATE INDEX IF NOT EXISTS mt ON m(id, t)');
+    this.q('CREATE TABLE IF NOT EXISTS r(m INTEGER, id TEXT, t INTEGER, PRIMARY KEY(m, id))'); this.q('CREATE TABLE IF NOT EXISTS b(id TEXT PRIMARY KEY, u TEXT, till INTEGER)'); this.q('CREATE TABLE IF NOT EXISTS f(i INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, id TEXT, u TEXT, x TEXT, w TEXT)'); this.q('CREATE TABLE IF NOT EXISTS a(k TEXT, t INTEGER)'); this.q('CREATE TABLE IF NOT EXISTS s(k TEXT PRIMARY KEY, v TEXT)');
+  }
+  get(k) { const r = this.q('SELECT v FROM s WHERE k=?', k)[0]; return r && r.v; }
+  put(k, v) { this.q('INSERT INTO s VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, String(v)); }
+  out(r) { return { i: r.i, t: r.t, p: r.p, u: r.u, c: r.c, ...(r.k ? { k: r.k, d: JSON.parse(r.d) } : { x: r.x }) }; }
+  last(n, before) { return this.q('SELECT * FROM m WHERE h=0 AND i<? AND t>? ORDER BY i DESC LIMIT ?', before || 1e15, Date.now() - KEEP, n).reverse().map(r => this.out(r)); }
+  all(o) { const s = JSON.stringify(o); for (const w of this.ctx.getWebSockets()) try { w.send(s); } catch (e) { } }
+  count() { const n = this.ctx.getWebSockets().filter(w => w.readyState === 1).length; if (n !== this.n) { this.n = n; this.all({ a: 'n', n }); } return n; }
+  latest() { const m = this.last(1)[0] || null; return { m, n: this.ctx.getWebSockets().filter(w => w.readyState === 1).length, d: this.q('SELECT COUNT(*) n FROM m WHERE h=0 AND t>?', Date.now() - DAY * 1e3)[0].n }; }
+
+  async fetch(req) {
+    const ip = req.headers.get('x-from') || '', two = new WebSocketPair(), all = this.ctx.getWebSockets(); if (all.length >= ROOM || ip && this.ctx.getWebSockets(ip).length >= 12) return new Response('full', { status: 503 });
+    this.ctx.acceptWebSocket(two[1], ip ? [ip] : []); two[1].send(JSON.stringify({ a: 'all', l: this.last(SHOW), n: all.length + 1 })); this.count(); return new Response(null, { status: 101, webSocket: two[0] });
+  }
+  webSocketClose(w) { try { w.close(); } catch (e) { } this.count(); }
+  webSocketError() { this.count(); }
+  async webSocketMessage(w, raw) {
+    let q = null; const no = (e, why) => { try { w.send(JSON.stringify({ a: 'no', q: q && q.q, why: e instanceof Bad ? e.message : 'That didn’t work. Try again.', ...why })); } catch (x) { } if (!(e instanceof Bad)) console.log('league', e && e.stack); };
+    try {
+      if (typeof raw !== 'string' || raw.length > 6000) return; q = JSON.parse(raw); if (!q || typeof q !== 'object') return; const me = w.deserializeAttachment();
+      if (q.a === 'more') return void w.send(JSON.stringify({ a: 'more', l: this.last(SHOW, +q.i || 1) }));
+      if (q.a === 'in') {
+        const who = await whoIs(this.env, new Request('https://x', { headers: { authorization: 'Bearer ' + q.t } })), [pub, boss] = await Promise.all([look(this.env, who, 'pub/' + who.id), look(this.env, who, 'boss')]); if (!pub || !/^\w{3,12}$/.test(pub.u || '')) throw new Bad(403, 'Pick a name first.');
+        const z = { id: who.id, p: await tag(who.id), u: pub.u, c: Number.isInteger(pub.c) ? pub.c : 50, t: +pub.t || 0, b: boss === who.id ? 1 : 0 }; if (z.b) this.put('boss', who.id); w.serializeAttachment(z); return void w.send(JSON.stringify({ a: 'you', p: z.p, u: z.u, b: z.b, till: this.banned(who.id) }));
+      }
+      if (!me) throw new Bad(401, 'Sign in to post.'); const now = Date.now();
+      if (q.a === 'say') return this.post(me, q, w);
+      if (q.a === 'club' && Number.isInteger(q.c) && q.c >= 0 && q.c < 400) { me.c = q.c; return w.serializeAttachment(me); }
+      const m = this.q('SELECT * FROM m WHERE i=?', +q.i || 0)[0]; if (!m) throw new Bad(404, 'That message has gone.');
+      if (q.a === 'del') { if (m.id !== me.id && !me.b) throw new Bad(403, 'Not yours'); this.gone([m.i], 1); return void w.send(JSON.stringify({ a: 'ok', q: q.q })); }
+      if (q.a === 'rep') {
+        if (m.id === me.id) return; if (this.q('SELECT COUNT(*) n FROM r WHERE id=? AND t>?', me.id, now - DAY * 1e3)[0].n >= 20) throw new Bad(429, 'That’s a lot of reports. Use Send feedback instead.');
+        const had = this.q('SELECT COUNT(*) n FROM r WHERE m=?', m.i)[0].n; this.q('INSERT OR IGNORE INTO r VALUES(?,?,?)', m.i, me.id, now); const n = this.q('SELECT COUNT(*) n FROM r WHERE m=?', m.i)[0].n; if (n >= 3 && !m.h && this.get('ok' + m.i) !== '1') { this.q('UPDATE m SET h=2 WHERE i=?', m.i); this.all({ a: 'gone', i: [m.i] }); }
+        w.send(JSON.stringify({ a: 'ok', q: q.q })); if (!had) await this.tell('rep', `${m.u} has been reported`, (m.x || 'A posted card').slice(0, 120), m.i); return;
+      }
+      if (q.a === 'ban' && me.b && m.id !== me.id) { this.ban(m.id, m.u, q.d); const l = this.q('SELECT i FROM m WHERE id=? AND t>?', m.id, now - DAY * 1e3).map(r => r.i); this.gone(l.concat(m.i), 1); return void w.send(JSON.stringify({ a: 'ok', q: q.q })); }
+      throw new Bad(400, 'what');
+    } catch (e) { no(e); }
+  }
+  banned(id) { const r = this.q('SELECT till FROM b WHERE id=?', id)[0]; return r && r.till > Date.now() ? r.till : 0; }
+  ban(id, u, days) { const till = Date.now() + (days === 1 ? 1 : 3650) * DAY * 1e3; this.q('INSERT INTO b VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET till=excluded.till, u=excluded.u', id, u, till); for (const w of this.ctx.getWebSockets()) { const z = w.deserializeAttachment(); if (z && z.id === id) try { w.send(JSON.stringify({ a: 'ban', till })); } catch (e) { } } }
+  gone(l, all) { for (const i of l) { this.q('DELETE FROM m WHERE i=?', i); this.q('DELETE FROM r WHERE m=?', i); } if (all && l.length) this.all({ a: 'gone', i: l }); }
+  post(me, q, w) {
+    const now = Date.now(), n = ms => this.q('SELECT COUNT(*) n FROM m WHERE id=? AND t>?', me.id, now - ms)[0].n; if (this.banned(me.id)) throw new Bad(403, 'You can’t post here at the moment.');
+    if (n(2500) || n(6e4) >= 8) throw new Bad(429, 'Slow down a bit.'); if (n(DAY * 1e3) >= (now - me.t < DAY * 1e3 ? 40 : 150)) throw new Bad(429, 'That’s your lot for today.');
+    const k = q.k && Object.hasOwn(CARDS, q.k) ? q.k : '', d = k ? JSON.stringify(CARDS[k](q.d || {})) : '', x = k ? '' : say(q.x), prev = this.q('SELECT x, d FROM m WHERE id=? AND t>? ORDER BY i DESC LIMIT 1', me.id, now - 6e5)[0]; if (prev && prev.x === x && prev.d === d) throw new Bad(400, 'You’ve just posted that.'); if (k && this.q("SELECT COUNT(*) n FROM m WHERE id=? AND k<>'' AND t>?", me.id, now - HOUR * 1e3)[0].n >= 6) throw new Bad(429, 'That’s enough of those for now. Say something instead.');
+    if (k === 'v') { const old = this.q("SELECT i FROM m WHERE id=? AND k='v'", me.id).map(r => r.i); this.gone(old, 1); } /* one spare game at a time */
+    const r = this.q('INSERT INTO m(t,id,p,u,c,k,x,d) VALUES(?,?,?,?,?,?,?,?) RETURNING *', now, me.id, me.p, me.u, me.c, k, x, d)[0]; this.all({ a: 'new', m: this.out(r) }); w.send(JSON.stringify({ a: 'ok', q: q.q, i: r.i }));
+    if (r.i % 25 === 0) { this.q('DELETE FROM m WHERE t<? OR i<=?', now - KEEP, r.i - MOST); this.q('DELETE FROM r WHERE m NOT IN (SELECT i FROM m)'); this.q("DELETE FROM s WHERE k LIKE 'ok%' AND CAST(substr(k,3) AS INTEGER)<=?", r.i - MOST); }
+  }
+  /* a buzz for whoever runs the game, if they've turned notifications on */
+  async tell(k, t, b, n) { const id = this.get('boss'); if (!id) return; const l = await phones(this.env, id); await Promise.all(l.map(s => send(this.env, s, { k, t, b, id: String(n), u: 'x' }, { ttl: 3 * DAY, topic: k + '-' + n }).catch(e => console.log('tell', e.message)))); }
+
+  async feedback(who, ip, q) {
+    const now = Date.now(), x = String(q.x == null ? '' : q.x).replace(/[\p{Cc}\p{Cf}]/gu, c => /\n/.test(c) ? c : '').trim().slice(0, 1500), w = String(q.w || '').replace(/[^\p{L}\p{N} .,:;/()_-]/gu, '').slice(0, 160); if (x.length < 2) throw new Bad(400, 'Type something first.');
+    this.q('DELETE FROM a WHERE t<?', now - DAY * 1e3); if (this.q('SELECT COUNT(*) n FROM a WHERE k=? AND t>?', ip, now - HOUR * 1e3)[0].n >= 6 || this.q('SELECT COUNT(*) n FROM a')[0].n >= 300) throw new Bad(429, 'That’s plenty for now, thanks. Try again later.'); this.q('INSERT INTO a VALUES(?,?)', ip, now);
+    const u = who && who.u || '', r = this.q('INSERT INTO f(t,id,u,x,w) VALUES(?,?,?,?,?) RETURNING i', now, who ? who.id : '', u, x, w)[0]; this.q('DELETE FROM f WHERE i<=?', r.i - 1000); await this.tell('fb', u ? `Feedback from ${u}` : 'New feedback', x.slice(0, 140), r.i); return { ok: 1 };
+  }
+  /* for whoever runs the game */
+  async boss(q) {
+    if (q.a === 'fdel') this.q('DELETE FROM f WHERE i=?', +q.i || 0); else if (q.a === 'unban') this.q('DELETE FROM b WHERE id IN (SELECT id FROM b WHERE u=?)', String(q.u));
+    else if (q.a === 'keep') { this.q('DELETE FROM r WHERE m=?', +q.i || 0); this.q('UPDATE m SET h=0 WHERE i=?', +q.i || 0); this.put('ok' + (+q.i || 0), 1); }
+    else if (q.a === 'del') this.gone([+q.i || 0], 1);
+    else if (q.a === 'ban') { const m = this.q('SELECT * FROM m WHERE i=?', +q.i || 0)[0]; if (m) { this.ban(m.id, m.u, q.d); this.gone(this.q('SELECT i FROM m WHERE id=? AND t>?', m.id, Date.now() - DAY * 1e3).map(r => r.i).concat(m.i), 1); } }
+    if (q.a === 'seen') this.put('seen', Date.now()); const seen = +this.get('seen') || 0;
+    return { f: this.q('SELECT * FROM f ORDER BY i DESC LIMIT 100').map(f => ({ i: f.i, t: f.t, u: f.u, x: f.x, w: f.w, n: f.t > seen ? 1 : 0 })), r: this.q('SELECT m.*, COUNT(r.id) n FROM r JOIN m ON m.i=r.m GROUP BY m.i ORDER BY MAX(r.t) DESC LIMIT 50').map(m => ({ ...this.out(m), n: m.n, h: m.h ? 1 : 0 })), b: this.q('SELECT u, till FROM b WHERE till>? ORDER BY till DESC LIMIT 100', Date.now()) };
+  }
+  setBoss(id) { this.put('boss', id); }
+  forget(id) { this.gone(this.q('SELECT i FROM m WHERE id=?', id).map(r => r.i), 1); this.q('DELETE FROM r WHERE id=?', id); this.q("UPDATE f SET id='', u='' WHERE id=?", id); for (const w of this.ctx.getWebSockets()) { const z = w.deserializeAttachment(); if (z && z.id === id) w.serializeAttachment(null); } }
+}
+/* a refusal loses its type on the way out of the room, so give it back */
+const told = p => p.catch(e => { const m = String(e && e.message || ''); throw /^(Type something|That’s (plenty|too))/.test(m) ? new Bad(/plenty/.test(m) ? 429 : 400, m) : e; });
+const room = env => env.LEAGUE.get(env.LEAGUE.idFromName('all'));
+/* a scrambled network address: enough to tell one from another, not enough to read back */
+const from_ = async (env, req) => { const ip = req.headers.get('cf-connecting-ip') || ''; if (!ip) return ''; const v = await vapid(env); return b64(await crypto.subtle.digest('SHA-256', enc.encode(v.pub + ip.split(':').slice(0, 4).join(':') + new Date().toISOString().slice(0, 10)))).slice(0, 16); };
+
 export default {
   async fetch(req, env) {
     const at = new URL(req.url).pathname, from = req.headers.get('origin'), cors = { 'access-control-allow-origin': env.SITE, vary: 'origin' }, out = (o, status = 200, h) => new Response(o === null ? null : JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors, ...h } });
     if (req.method === 'OPTIONS') return out(null, 204, { 'access-control-allow-methods': 'GET,POST', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400' });
     try {
-      if (at === '/' && req.method === 'GET') return new Response('FLAG27 notifications are running.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      if (at === '/' && req.method === 'GET') return new Response('FLAG27’s server is running.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       if (at === '/key' && req.method === 'GET') return out({ key: (await vapid(env)).pub });
-      if (req.method !== 'POST' || !['/sub', '/unsub', '/ping'].includes(at)) throw new Bad(404, 'nothing here'); if (from && from !== env.SITE) throw new Bad(403, 'not from here');
+      if (at === '/league' && req.method === 'GET') { if (req.headers.get('upgrade') !== 'websocket') return out(await room(env).latest(), 200, { 'cache-control': 'public, max-age=15' }); if (from !== env.SITE) throw new Bad(403, 'not from here'); const h = new Headers(req.headers); h.set('x-from', await from_(env, req)); return room(env).fetch(new Request(req, { headers: h })); }
+      if (req.method !== 'POST' || !['/sub', '/unsub', '/ping', '/feedback', '/boss', '/forget'].includes(at)) throw new Bad(404, 'nothing here'); if (from && from !== env.SITE) throw new Bad(403, 'not from here');
+      if (at === '/feedback') { const raw = await req.text(); if (raw.length > 8000) throw new Bad(413, 'That’s too long.'); let q; try { q = JSON.parse(raw); } catch (e) { throw new Bad(400, 'json'); } if (!q || typeof q !== 'object') throw new Bad(400, 'json'); let who = null; if (req.headers.get('authorization')) try { who = await whoIs(env, req); const p = await look(env, who, 'pub/' + who.id); who = { id: who.id, u: p && /^\w{3,12}$/.test(p.u || '') ? p.u : '' }; } catch (e) { who = null; } return out(await told(room(env).feedback(who, await from_(env, req), q))); }
       const me = await whoIs(env, req), raw = await req.text(); if (raw.length > 4000) throw new Bad(413, 'too long'); let q; try { q = JSON.parse(raw); } catch (e) { throw new Bad(400, 'json'); } if (!q || typeof q !== 'object') throw new Bad(400, 'json');
-      if (at === '/ping') return out(await ping(env, me, q.to, q.k));
+      if (at === '/ping') return out(await ping(env, me, q.to, q.k)); if (at === '/forget') { await room(env).forget(me.id); return out({ ok: 1 }); }
+      if (at === '/boss') { if (await look(env, me, 'boss') !== me.id) throw new Bad(403, 'not you'); const R = room(env); await R.setBoss(me.id); return out(await R.boss(q)); }
       const l = await phones(env, me.id);
       if (at === '/unsub') { const rest = q.all ? [] : l.filter(x => x.e !== q.endpoint); if (rest.length !== l.length) await keep(env, me.id, rest); return out({ n: rest.length }); }
       const s = clean(q), old = l.find(x => x.e === s.e); if (!old || old.p !== s.p || old.a !== s.a) await keep(env, me.id, l.filter(x => x.e !== s.e).concat(s).slice(-5)); return out({ key: (await vapid(env)).pub });

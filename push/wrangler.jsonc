@@ -1,11 +1,13 @@
 {
-  // FLAG27 notifications, for a free Cloudflare account. "npx wrangler deploy" in this folder puts it live and makes the store it needs
+  // FLAG27's notifications, chat and feedback, for a free Cloudflare account. "npx wrangler deploy" in this folder puts it live and makes the store it needs
   "name": "flag27-push",
   "main": "src/index.js",
   "compatibility_date": "2026-07-01",
   "workers_dev": true,
   "preview_urls": false,
   "kv_namespaces": [{ "binding": "KV" }],
+  "durable_objects": { "bindings": [{ "name": "LEAGUE", "class_name": "League" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["League"] }],
   "vars": {
     "SITE": "https://connorbradley.github.io",
     "PROJECT": "bafa27",
