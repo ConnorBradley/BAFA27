@@ -27,7 +27,7 @@ T.say = (l, o = {}) => { l = l.filter(Boolean); if (!l.length || !on() || !ac ||
 async function start(u) { const me = cur = { pri: u.pri, end: ac.currentTime + .6, s: [], g: ac.createGain() }; me.g.connect(bus); T.log.push(u.l.join(' ')); if (T.log.length > 400) T.log.shift(); let B; try { B = await Promise.all(u.l.map(clip)); } catch (e) { console.warn('commentary', e.message); if (cur === me) { cur = null; next(); } return; } if (cur !== me) return; let t = ac.currentTime + .03 + u.gap; u.l.forEach((id, i) => { const s = ac.createBufferSource(); s.buffer = B[i]; s.connect(me.g); s.start(t); me.s.push(s); t += B[i].duration - (/^[a-z]:|^(no|s|z|g)\./.test(u.l[i + 1] || '') ? .09 : -.02); }); me.end = t; clearTimeout(timer); timer = setTimeout(() => { if (cur === me) { cur = null; next(); } }, (t - ac.currentTime) * 1000 + 40); }
 function next() { const now = ac.currentTime; while (pend.length) { const u = pend.shift(); if (u.by >= now || u.pri > 3 && u.by > now - 12) return start(u); } }
 /* ctx: the game's audio. want: whether commentary is switched on */
-T.init = (ctx, want) => { on = want; if (ctx && ctx !== ac) { ac = ctx; bufs.clear(); bus = ac.createGain(); bus.gain.value = 1.25; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 3; bus.connect(c).connect(ac.destination); } };
+T.init = (ctx, want) => { on = want; if (ctx && ctx !== ac) { ac = ctx; bufs.clear(); bus = ac.createGain(); bus.gain.value = 1.08; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 3; bus.connect(c).connect(ac.destination); } };
 
 /* ---------- what to say ---------- */
 const used = {}; let D = null; const R = Math.random, chance = p => R() < p;
