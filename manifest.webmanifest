@@ -1,7 +1,7 @@
 {
  "id": "./",
- "name": "BAFA 27 (unofficial)",
- "short_name": "BAFA 27",
+ "name": "FLAG27 (unofficial)",
+ "short_name": "FLAG27",
  "description": "An unofficial, player-made 3D flag football game.",
  "start_url": "./",
  "scope": "./",

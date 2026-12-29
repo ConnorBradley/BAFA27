@@ -1,6 +1,6 @@
-# BAFA 27
+# FLAG27
 
-An unofficial, player-made 3D flag football game with the clubs of the National Flag Football League and of American Football Ireland’s mixed flag league. Not an official BAFA or AFI product.
+An unofficial, player-made 3D flag football game with 108 British and Irish flag football clubs. Not connected to BAFA or AFI.
 
 Open the page on a phone and add it to your home screen. It then opens full screen and works without signal.
 
