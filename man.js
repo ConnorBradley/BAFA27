@@ -64,7 +64,10 @@ vec4 dress(vec3 p,out float ro,out float cl,out float sk){
     else if(uDes<12.5){c=mix(c,uDA,max(ed(1.503,y+max(0.,x-.09)*.32)*(1.-step(.5,arm)),step(.5,arm)*(1.-ed(.05,q))));}
     else if(uDes<13.5){float n=vn(vec3(p.x*30.,y*26.+x*9.,p.z*30.)),n2=vn(vec3(p.x*30.+9.,y*26.-4.,p.z*30.+3.));float e=min(abs(n-.5),abs(n2-.5));float m=ed(1.455+.018*sin(p.x*95.+p.z*60.),y+max(0.,x-.1)*.5)*(1.-ed(.12,q*step(.5,arm)))*ed(.07,x);c=mix(c,uDA,m*smoothstep(.03,.07,e));}
     else if(uDes<14.5)c=mix(c,uDA,smoothstep(1.33,1.5,y));
-    else if(uDes<15.5){float n=vn(p*vec3(20.,26.,20.))*.65+vn(p*vec3(47.,60.,47.))*.35;c=mix(c,uDA,smoothstep(.52,.56,n)*.75);c=mix(c,uShirt*.42,smoothstep(.40,.36,n)*.7);c=mix(c,uDB,ed(1.372,y)*(1.-ed(1.415,y))*(1.-step(.5,arm))*(1.-bk));}}
+    else if(uDes<15.5){float n=vn(p*vec3(20.,26.,20.))*.65+vn(p*vec3(47.,60.,47.))*.35;c=mix(c,uDA,smoothstep(.52,.56,n)*.75);c=mix(c,uShirt*.42,smoothstep(.40,.36,n)*.7);c=mix(c,uDB,ed(1.372,y)*(1.-ed(1.415,y))*(1.-step(.5,arm))*(1.-bk));}
+    else if(uDes>16.5){float low=1.462-max(0.,x-.05)*.26,h=y-low,W=.0262,uu=(x-(1.5-y)*.2)/W,li=9.;float m=arm<.5?ed(low,y):1.-ed(.075,q);
+     for(int k=0;k<5;k++){float fk=float(k),fr=abs(fract(uu+.5*fk)-.5),e=k==4?-1.:.128-.0262*fk+fr*.052;if(li>8.&&h>e)li=min((h-e)*.45,(.5-fr)*W);}
+     float aa=(fwidth(p.x)+fwidth(p.y))*.5;c=mix(c,mix(uDB,uDA,smoothstep(.0015-aa,.0015+aa,li)),m);}}
    else{float n=vn(vec3(p.x*24.,y*24.,p.z*24.)),n2=vn(vec3(p.x*24.+9.,y*24.-4.,p.z*24.+3.));float e=min(abs(n-.5),abs(n2-.5));float ln=1.-smoothstep(.02,.06+fwidth(n)*.6,e);c=mix(c,uDA,ln*.85);if(uDes>6.5){float h=1.1+.03*sin(p.x*70.)*sin(p.x*31.+2.)+.02*vn(vec3(p.x*60.,3.,p.z*30.));c=mix(c,uDB,1.-ed(h,y));}}}
   if(uArm>.5)c=mix(c,uArC,smoothstep(.40,.46,arm));
   if(uYoke>.5){float m=max(smoothstep(.3,.5,arm),ed(0.,x-.115-(1.57-y)*.62)*ed(1.3,y));float u=y*1.15+x*.75+sin(x*46.+p.z*9.)*.006,v=x*1.1-y*.5+p.z*.35;float barb=abs(fract(u*27.)-.5);float cut=abs(fract(v*13.+floor(u*27.)*.37)-.5);float ln=max(1.-ed(.17,barb),(1.-ed(.05,cut))*.85);c=mix(c,mix(uYokeA,uYokeB,ln),m);}
@@ -94,7 +97,7 @@ function material(b) { const u = b.u, m = new T.MeshStandardMaterial({ skinning:
         if((k==1||k==2)&&dSk<.5){vec3 t=texture2D(tFold,vU).xyz*2.-1.;vec2 a=dFdx(vU),b=dFdy(vU);float dt=a.x*b.y-a.y*b.x;if(abs(dt)>1e-14){vec3 S=(dx*b.y-dy*a.y)*sign(dt),R=(dy*a.x-dx*b.x)*sign(dt);float l=max(dot(S,S),dot(R,R));if(l>0.)normal=normalize(normal*t.z+(S*t.x+R*t.y)*inversesqrt(l)*2.*(gl_FrontFacing?1.:-1.));}}
         vec3 q=vB;float n=(vn(q*vec3(17.,8.,17.)+3.)*.62+vn(q*vec3(38.,20.,38.))*.24)*dCl*.007+(vn(q*420.)*.00009+vn(q*190.)*.00012)*dSk+(k==5&&vA.z>.1?vn(q*210.)*.0035:0.);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dd=dot(dx,r1);vec3 gr=sign(dd)*(dFdx(n)*r1+dFdy(n)*r2);normal=normalize(abs(dd)*normal-gr);}`)
       .replace('#include <aomap_fragment>', 'float ao=mix(.38,1.,vA.y);if(uVest>.5&&vA.x<1.5&&dSk>.5&&vB.y>1.1&&vB.y<uSh.y+.05){float q=(abs(vB.x)-uSh.x)*.5-(vB.y-uSh.y)*.866;ao=max(ao,.96*smoothstep(uSh.x-.05,uSh.x,abs(vB.x))*(1.-smoothstep(.2,.3,q)));}reflectedLight.indirectDiffuse*=ao;reflectedLight.directDiffuse*=mix(.6,1.,ao);reflectedLight.indirectSpecular*=ao;float fr=1.-saturate(dot(normalize(vViewPosition),normal));reflectedLight.indirectDiffuse+=diffuseColor.rgb*pow(fr,3.)*.5*ao;reflectedLight.directDiffuse+=dSk*diffuseColor.rgb*vec3(.10,.018,.008)*ao;'); };
-  m.customProgramCacheKey = () => 'squad3'; return m; }
+  m.customProgramCacheKey = () => 'squad4'; return m; }
 /* ---------- what somebody looks like ----------
    A look is a short list of numbers: f face, t skin tone, h hair, c hair colour, b facial hair, e eyes, g glasses, w headwear, x its colour, cm height, bd build, sl arm sleeves, sc their colour, lg leggings, bt boots, gv gloves */
 const TONE = ['#4a3022', '#5c3a28', '#6f4631', '#8a5a40', '#a56f50', '#ba8463', '#cb997c', '#dbaa8a', '#e6bba0'], HAIR = [['Shaved', -1], ['Bald', -3], ['Short', 4], ['Textured', 2], ['Fringe', 7], ['Slicked back', 10], ['High top', 3], ['Mohawk', 8], ['Ponytail', 1], ['Bun', 5], ['Braid', 9]],
