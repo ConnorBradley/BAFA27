@@ -128,7 +128,7 @@ function spots(o, L) {
   const V = viaOf(o), out = []; let y = o.sn ? L[o.sn].y : -5.2, x = o.sn ? L[o.sn].x : 0;
   (o.h || []).forEach((k, i) => {
     if (V[i] !== 'p') { out.push(null); y = Math.min(y, -4.9); return; }
-    const l = L[k], q = l.pit; let s = q && q[1] <= y + 1.2 ? [q[0], Math.min(q[1], y - .3)] : k === 'QB' ? [-(Math.sign(x) || 1) * 1.1, y - .9] : [clamp(l.sx * .88, -11, 11), y - .6];
+    const l = L[k], q = l.pit, w = L.ct && L.ct[i]; let s = w ? [clamp(w[0], -11.6, 11.6), Math.min(w[1], y - .3)] /* somebody has said where */ : k === 'QB' && o.sn && !i ? [clamp(l.sx, -11.6, 11.6), Math.min(l.sy, y - .3)] /* the quarterback waits for it where he lines up */ : q && q[1] <= y + 1.2 ? [q[0], Math.min(q[1], y - .3)] : k === 'QB' ? [-(Math.sign(x) || 1) * 1.1, y - .9] : [clamp(l.sx * .88, -11, 11), y - .6];
     s[1] = Math.max(s[1], -11); out.push(s); x = s[0]; y = s[1];
   });
   return out;
@@ -152,10 +152,10 @@ function lineup(o, flip) { // start spots and route points relative to the line 
 /* a play drawn by hand: spots and route points are stored as they were drawn, in yards from the ball */
 function drawn(o, flip) {
   const m = flip ? -1 : 1, out = {}, h = o.h || [], V = viaOf(o), cut = a => (a || []).map(q => [clamp(q[0], -11.7, 11.7) * m, q[1]]);
-  out.lane = (o.lane || 0) * m;
+  out.lane = (o.lane || 0) * m; out.ct = o.ct && o.ct.map(q => q && [q[0] * m, q[1]]);
   for (const k of ['QB', 'C', 'X', 'Y', 'Z']) {
     const s = k === 'QB' ? o.sn && o.pos.QB || [0, -5.2] : k === 'C' ? [0, -.4] : o.pos[k], r = o.r[k] || { pts: [] }, dir = Math.sign((o.lane || 0) - s[0]) || 1, at = h.indexOf(k), gives = at >= 0 && h.lastIndexOf(k) < h.length - 1, sp = at >= 0 && V[at] === 'p' ? (k === 'QB' ? '' : 'pitch') : k !== 'QB' && h[0] === k ? (o.jet === k && -s[0] * dir > 4.4 ? 'jet' : 'draw') /* lined up too close for a jet: take it from where they stand */ : k !== 'QB' && at > 0 ? 'rev' : k === o.sn && !h.length ? 'snap' : '';
-    const back = at >= 0 && V[at] === 'p' && k !== 'QB' && r.pts && r.pts.length && r.pts[0][1] < -3.4 ? 1 : 0; /* their first point is where they catch the backward pass */
+    const back = at >= 0 && V[at] === 'p' && !(o.ct && o.ct[at]) && k !== 'QB' && r.pts && r.pts.length && r.pts[0][1] < -3.4 ? 1 : 0; /* their first point is where they catch the backward pass */
     const q = out[k] = { x: s[0] * m, y: s[1], sx: s[0] * m, sy: s[1], pts: sp && !gives || k === 'QB' && !leaves(o) ? [] : k === o.sn && !h.length ? [] : cut(back ? r.pts.slice(1) : r.pts) /* whoever gives the ball back runs what was drawn */, pit: back ? cut(r.pts)[0] : null, end: r.pts && r.pts.length ? r.end || 'go' : 'sit', wait: r.wait || 0, special: sp };
     if (sp === 'jet') { q.x = -dir * 3.6 * m; q.y = -4.2; q.jet = dir * m; }
     else if (o.mo && o.mo.k === k && !sp) { q.sx = o.mo.x * m; q.mot = Math.sign(s[0] - o.mo.x) * m; }
