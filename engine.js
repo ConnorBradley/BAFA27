@@ -112,9 +112,11 @@ const DEF = [
   { id: 'bail', n: 'Show man, play zone', k: 'Man look, two drop deep', w: 'Looks like man. The corners drop deep at the snap', a: ['man1', 'man2', 'blitz', 'man3', 'man4'], j: ['halfL', 'underL', 'blitz', 'underR', 'halfR'], t: 'Invert', b: 1 },
   { id: 'fakeinv', n: 'Fake blitz invert', k: 'Blitz look, then all drop', w: 'The blitzer drops, the safeties come short, the corners go deep', a: ['flatL', 'halfL', 'fake', 'halfR', 'flatR'], j: ['halfL', 'flatL', 'fake', 'flatR', 'halfR'], t: 'Invert', b: 0 },
 ];
+/* drawn by hand: at is where each one lines up (from the man himself, for somebody in man) and z is the middle of the area he covers, both across and upfield from the ball, or null to go by the job. How wide an area is depends on how many share the work */
+const over = p => p && [-p[0], p[1]], zoneAt = (c, deeps, shorts) => c[1] > 9 ? [c[0], Math.min(15, c[1]), deeps === 1 ? 13 : deeps === 2 ? 7.5 : 5, 6, 60] : [c[0], Math.max(2.5, c[1]), shorts < 3 ? 6.6 : shorts < 4 ? 5.4 : 4.5, 0, 15];
 const OTHER = { man1: 'man4', man2: 'man3', man3: 'man2', man4: 'man1', wallA: 'wallD', wallB: 'wallC', wallC: 'wallB', wallD: 'wallA' }, other = j => OTHER[j] || j.replace(/[LR]$/, c => c === 'L' ? 'R' : 'L');
 /* a call that goes to the strong side, turned round when that's the left */
-const facing = (d, sx) => d.s && sx.reduce((n, x) => n + (x > 1 ? 1 : x < -1 ? -1 : 0), 0) < 0 ? Object.assign({}, d, { j: d.j.map(other).reverse(), a: d.a.map(other).reverse(), s: 0 }) : d;
+const facing = (d, sx) => d.s && sx.reduce((n, x) => n + (x > 1 ? 1 : x < -1 ? -1 : 0), 0) < 0 ? Object.assign({}, d, { j: d.j.map(other).reverse(), a: d.a && d.a.map(other).reverse(), at: d.at && d.at.map(over).reverse(), z: d.z && d.z.map(over).reverse(), s: 0 }) : d;
 JOBS.manI = 'Man: slot receiver';
 
 const parseRoute = s => { const m = /^([a-z]+)(\d+)?([LR])?$/.exec(s) || []; return { k: m[1], d: m[2] ? +m[2] : null, s: m[3] || '' }; };
@@ -210,12 +212,15 @@ function create(opt) {
   if (S.d.s) S.d = facing(S.d, elig.map(r => r.sx));
   const deeps = S.d.j.filter(j => ZONES[j] && ZONES[j][1] > 9).length; let nb = 0; const blitzers = S.d.j.filter(j => j === 'blitz' || j === 'delay' || j === 'fake').length;
   const side = rnd(), bx = (side < .5 ? -1 : 1) * (.6 + 1.6 * (side * 2 % 1)); /* a lone blitzer lines up either side of the ball */
+  const shorts = S.d.j.filter(j => ZONES[j] && ZONES[j][1] <= 9).length;
   S.d.j.forEach((job, n) => {
-    let x, y, e = { job }, sc = 7.85 * R.cov ** .5;
-    if (job === 'blitz' || job === 'delay' || job === 'fake') { x = blitzers > 1 ? (nb++ ? 2.6 : -2.6) : bx; y = los + 7.4; sc = 8.15 * R.blitz; if (job === 'fake') { e.z = ZONES.hookM; sc = 7.85; } }
+    let x, y, e = { job }, sc = 7.85 * R.cov ** .5; const put = S.d.at && S.d.at[n];
+    if (job === 'blitz' || job === 'delay' || job === 'fake') { x = blitzers > 1 ? (nb++ ? 2.6 : -2.6) : bx; y = los + 7.4; sc = 8.15 * R.blitz; if (job === 'fake') { e.z = S.d.z && S.d.z[n] ? zoneAt(S.d.z[n], deeps, shorts) : ZONES.hookM; sc = 7.85; } }
     else if (job.startsWith('man')) { const m = job === 'manI' ? slot : elig[+job[3] - 1]; e.man = m.i; e.hist = []; const mx = m.mot ? m.x : m.sx, help = S.d.j.includes('deepM') || S.d.j.includes('fake'); e.lev = m.id === 'C' ? -1 : (mx < 0 ? 1 : -1) * (help && Math.abs(mx) < 9 ? -1 : 1); /* inside leverage, unless there is help inside */ x = mx + e.lev * (m.id === 'C' ? .8 : .95); y = los + (los > 38 ? 4.6 : m.id === 'C' ? DEEP - .9 : DEEP); }
-    else { let z = ZONES[job]; if (deeps === 1 && z[1] > 9) { z = z.slice(); z[2] = 13; } e.z = z; x = z[0]; y = los + (z[1] > 9 ? 9.5 : z[1]);
-      const al = S.d.a && S.d.a[n]; if (al && al !== job && (ZONES[al] || /^man[1-4]$/.test(al))) { if (al.startsWith('man')) { const m = elig[+al[3] - 1]; x = m.sx + (m.id === 'C' ? -.8 : m.sx < 0 ? .95 : -.95); y = los + (los > 38 ? 4.6 : DEEP); } else { const q = ZONES[al]; x = q[0]; y = los + (q[1] > 9 ? 9.5 : q[1]); } if (hyp(x - z[0], y - los - Math.min(z[1], 9.5)) > 3.2) e.rot = ROT; } }
+    else { let z = S.d.z && S.d.z[n] ? zoneAt(S.d.z[n], deeps, shorts) : ZONES[job]; if (deeps === 1 && z[1] > 9) { z = z.slice(); z[2] = 13; } e.z = z; x = z[0]; y = los + (z[1] > 9 ? 9.5 : z[1]);
+      const al = !put && S.d.a && S.d.a[n]; if (al && al !== job && (ZONES[al] || /^man[1-4]$/.test(al))) { if (al.startsWith('man')) { const m = elig[+al[3] - 1]; x = m.sx + (m.id === 'C' ? -.8 : m.sx < 0 ? .95 : -.95); y = los + (los > 38 ? 4.6 : DEEP); } else { const q = ZONES[al]; x = q[0]; y = los + (q[1] > 9 ? 9.5 : q[1]); } if (hyp(x - z[0], y - los - Math.min(z[1], 9.5)) > 3.2) e.rot = ROT; } }
+    if (put && e.man != null) { const m = P[e.man]; x = (m.mot ? m.x : m.sx) + put[0]; y = los + Math.max(1, put[1]); if (Math.abs(put[0]) > .3) e.lev = put[0] > 0 ? 1 : -1; } /* on a man, his spot is measured from the man */
+    else if (put) { x = put[0]; y = los + Math.max(/^(blitz|delay|fake)$/.test(job) ? 7.2 : 1, put[1]); if (e.z && job !== 'fake' && hyp(x - e.z[0], y - los - Math.min(e.z[1], 9.5)) > 3.2) e.rot = ROT; }
     add('D' + (n + 1), 'D', x, Math.min(y, BACK - 1.5), sp(sc * (sk = skill(TD[n])).spd), Object.assign(e, { k: sk }, e.man != null ? { acc: 15 } : null));
   });
   /* what the defence has learned about you: q quick throws, w how much they shade receiver k, run, rep the same call again.
@@ -708,7 +713,7 @@ function mix(M, tau, n) {
   for (let t = 0; t < n; t++) { const w = 1 / (t * .25 + 4); step(R, i => { let v = 0; for (let j = 0; j < C; j++) v += M[i][j] * q[j]; return v; }, p, w); step(C, j => { let v = 0; for (let i = 0; i < R; i++) v -= M[i][j] * p[i]; return v; }, q, w); }
   let v = 0; for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) v += p[i] * q[j] * M[i][j]; return { o: Array.from(p), d: Array.from(q), v };
 }
-const API = { DT, HW, GOAL, MID, FORMATIONS, ROUTES, ZONES, JOBS, OFF, DEF, RAT, parseRoute, lineup, leaves, viaOf, spots, skill, kindOf, isLegal, create, play, start, after, value, pointsOf, good, newAgg, tally, batch, solve, mix, setEP: e => { EP = e; }, getEP: () => EP };
+const API = { DT, HW, GOAL, MID, FORMATIONS, ROUTES, ZONES, zoneAt, JOBS, OFF, DEF, RAT, parseRoute, lineup, leaves, viaOf, spots, skill, kindOf, isLegal, create, play, start, after, value, pointsOf, good, newAgg, tally, batch, solve, mix, setEP: e => { EP = e; }, getEP: () => EP };
 root.Flag = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 /* background worker: {id, o, d, st, n, seed, opt} -> {id, A} */
