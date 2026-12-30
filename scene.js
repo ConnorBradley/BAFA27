@@ -78,7 +78,7 @@ function lens(R, small) {
 }
 
 function make(canvas, opts) {
-  opts = opts || {}; const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), small = Math.min(screen.width, screen.height) < 700; let tier = 0;
+  opts = opts || {}; const R = new T.WebGLRenderer(opts.plain ? { canvas, antialias: false } : { canvas, antialias: true, powerPreference: 'high-performance' }), small = Math.min(screen.width, screen.height) < 700; let tier = 0;
   R.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.75 : 1.75)); R.outputEncoding = T.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   const sc = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .5, 460), C = c => new T.Color(c).convertSRGBToLinear(), cv = Venue.cv, FONT = Venue.FONT; sc.fog = new T.Fog(0, 90, 300);
   let post = null; try { post = lens(R, small); } catch (e) { post = null; }

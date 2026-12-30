@@ -350,6 +350,17 @@ button{transition:transform .09s,filter .15s}button:active{transform:scale(.96)}
 <div id="pause" role="dialog" aria-label="Paused" hidden><div id="plist"></div><div id="pbody" hidden></div></div>
 
 <style>
+#glc{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:#0c0308d9;padding:16px}#glc>div{width:min(100%,430px);max-height:100%;overflow-y:auto;display:grid;gap:12px;background:linear-gradient(180deg,#4a1029,#1c0710 60%);border-top:4px solid #ffd166;border-radius:12px;color:#fff;padding:20px}#glc h2{margin:0;font:italic 700 25px/1.1 var(--q)}#glc p,#glc ol{margin:0;font-size:16px;line-height:1.4}#glc ol{padding-left:22px;display:grid;gap:5px}#glc .btn:not(.go){background:#ffffff1f;color:#fff}
+/* our own list in place of the browser's */
+:root{--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")}
+select{-webkit-appearance:none;appearance:none;pointer-events:none;background-image:var(--chev);background-repeat:no-repeat;background-position:right 13px center;background-size:12px;padding-right:34px;text-overflow:ellipsis}label:has(+select),label select{cursor:pointer}#yA[data-f="1"]{background-position:right 13px center,10px center;background-size:12px,auto 28px;padding-left:50px}
+#pk{position:fixed;inset:0;z-index:30;display:grid;align-items:end;justify-items:center;background:#0c0308c9;animation:pkf .15s}@keyframes pkf{from{opacity:0}}@keyframes pku{from{transform:translateY(40px)}}
+.pkb{width:min(100%,560px);max-height:min(86%,760px);display:flex;flex-direction:column;min-height:0;background:linear-gradient(180deg,#4a1029,#1c0710 240px);border-top:4px solid #ffd166;border-radius:12px 12px 0 0;color:#fff;animation:pku .2s cubic-bezier(.2,.9,.3,1);padding:0 var(--sr,0px) 0 var(--sl,0px)}.pkh{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 8px 18px}.pkh h2{margin:0;font:italic 700 23px/1.15 var(--q)}.pkx{width:46px;height:46px;display:grid;place-items:center;color:#fff}
+#pk .pkq{margin:0 16px 10px;width:auto;flex:none;min-height:46px;background:#ffffff14;border:1px solid #ffffff40;color:#fff;font-size:16px}#pk .pkq::placeholder{color:#d3c3cb}
+.pkl{position:relative;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:6px;align-content:start;padding:4px 16px calc(18px + var(--sb,0px))}.pkl [hidden]{display:none!important}.pkl h3{grid-column:1/-1;margin:10px 0 2px;font:600 15px/1.2 Barlow,sans-serif;color:#ffd166}.pkl p{grid-column:1/-1;margin:14px 0}
+.pkl button{display:flex;align-items:center;gap:12px;min-height:50px;padding:5px 14px;text-align:left;font-weight:600;font-size:16.5px;line-height:1.2;color:#fff;background:#ffffff12;border-radius:7px}.pkl button svg.pks{width:36px;height:36px;flex:none}.pkl button[aria-pressed=true]{background:#fff;color:#2a0a18}.pkl button:disabled{opacity:.45}.pkl button:focus-visible{outline:3px solid #ffd166;outline-offset:1px}@media(hover:hover){.pkl button:not([aria-pressed=true]):not(:disabled):hover{background:#ffffff26}}
+.pkl[data-nat]{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}.pkl[data-nat] button{flex-direction:column;justify-content:center;gap:5px;min-height:92px;padding:8px 5px;text-align:center;font-size:14.5px}.pkl[data-nat] img{height:44px;width:auto}
+@media(min-width:900px) and (min-height:521px){#pk{align-items:center}.pkb{border-radius:12px;width:620px}}@media(prefers-reduced-motion:reduce){#pk,.pkb{animation:none}}
 /* the keyboard, and what's on it */
 .kbd{display:grid;gap:5px;user-select:none;-webkit-user-select:none}.kbd>div{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:5px;padding-left:calc(var(--n)*2.6%)}.kbd i{grid-column:span 2;position:relative;font-style:normal;min-width:0;aspect-ratio:1;border-radius:6px;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff26,0 2px 0 #0007;color:#ffffff80;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .06s}.kbd i b{font:600 15px/1 Barlow,sans-serif}.kbd i small{font:600 10.5px/1 "Barlow Condensed",sans-serif;margin-top:3px;white-space:nowrap}.kbd i[data-on]{background:var(--k,#ffffff38);color:#fff}.kbd i[data-on][style*="--k"]{color:#1a0c12;box-shadow:0 2px 0 #0007}.kbd i[data-dn]{transform:translateY(2px) scale(.94);box-shadow:0 0 0 3px #fff}.kbd i.sp{grid-column:4/span 11;aspect-ratio:auto;height:34px;flex-direction:row;gap:9px}.kbd i.sp small{margin:0;font-size:13px}
 .kbl{display:grid;gap:4px;margin-top:14px}.kbl button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:4px 6px 4px 12px;border-radius:7px;background:#ffffff0f;color:inherit;text-align:left;font-size:15.5px}.kbl kbd{font:700 14px/1 Barlow,sans-serif;min-width:34px;text-align:center;padding:9px 10px;border-radius:6px;background:#ffffff26}.kbl button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffd83d}.kbl button[aria-pressed=true] kbd{background:#ffd83d;color:#2a0a18}@media(hover:hover){.kbl button:hover{background:#ffffff1f}}
@@ -438,11 +449,11 @@ textarea{font:14px/1.4 ui-monospace,monospace;width:100%;min-height:96px;border:
 <script src="flags.js"></script>
 <script src="talk.js"></script>
 <script src="net.js"></script>
-<script>window.FBC={"apiKey": "AIzaSyAyK_bblj15i95VEbMVt8bEwKP3paCd9bo", "authDomain": "bafa27.firebaseapp.com", "databaseURL": "https://bafa27-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "bafa27", "appId": "1:45742772221:web:93fa827457121fe4bed394", "contact": "cbradley919293@gmail.com", "push": "https://flag27-push.flag27.workers.dev"};window.APPV="7ecb80"</script>
+<script>window.FBC={"apiKey": "AIzaSyAyK_bblj15i95VEbMVt8bEwKP3paCd9bo", "authDomain": "bafa27.firebaseapp.com", "databaseURL": "https://bafa27-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "bafa27", "appId": "1:45742772221:web:93fa827457121fe4bed394", "contact": "cbradley919293@gmail.com", "push": "https://flag27-push.flag27.workers.dev"};window.APPV="e7ba0f"</script>
 <script src="online.js"></script>
 <script src="street.js"></script>
 <script src="game.js"></script>
-<script>window.BV='bafa27-36011816cb'</script>
+<script>window.BV='bafa27-282dbc6109'</script>
 <script src="app.js"></script>
 </body>
 </html>
