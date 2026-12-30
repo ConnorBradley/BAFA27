@@ -240,7 +240,7 @@ function create(opt) {
   S.carrier = S.sn; S.passer = S.sn; S.ball = null; S.hist = [S.sn]; S.next = (S.o.h || []).map(id => P.findIndex(q => q.id === id)); S.via = viaOf(S.o); S.spots = S.via.includes('p') ? spots(S.o, L).map(s => s && [s[0], los + s[1]]) : []; S.toss = 0; S.tHold = 0; S.released = false; S.qbLegal = false; S.thrown = false; S.dir = 1; S.maxY = -99;
   S.order = (S.o.run ? '' : S.o.p || '').split('').map(id => id === 'Q' ? 0 : P.findIndex(q => q.id === id)); if (leaves(S.o) && S.order.length && !S.order.includes(0)) S.order.push(0); S.crossed = false; S.elig0 = false; S.thrower = S.sn;
   /* right of way: a blitzer who signalled may run straight at the spot where the quarterback takes the snap */
-  for (const b of P) if (b.job === 'blitz') { const dx = (S.sn ? P[S.sn].x : 0) - b.x, dy = (S.sn ? P[S.sn].y : los - 5.2) - b.y, l = hyp(dx, dy); b.ln = [b.x, b.y, dx / l, dy / l, l]; b.row = 1; }
+  S.give = !!(S.d.at && S.d.at.some(Boolean)); for (const b of P) if (b.job === 'blitz') { const dx = (S.sn ? P[S.sn].x : 0) - b.x, dy = (S.sn ? P[S.sn].y : los - 5.2) - b.y, l = hyp(dx, dy); b.ln = [b.x, b.y, dx / l, dy / l, l]; b.row = 1; }
   /* so the centre releases on the other side of a lone blitzer */
   { const c = P[1], b = P.find(z => z.row); if (b && blitzers === 1 && c.wp && c.wp.length) { const sd = b.x > 0 ? -1.25 : 1.25, w = c.wp[0]; for (const z of c.wp) if (Math.abs(z[0]) < 1.25 && z[1] > los && z[1] < los + 8) z[0] = sd; if (w[1] - c.y > 3 && Math.abs(w[0] - c.x) < .5 * (w[1] - c.y)) c.wp.unshift([sd, los + 1.8]); c.held = c.wait > 0; }
     /* two or more, put wherever somebody has drawn them: he picks the gap he can get through, and keeps off their lines while they're coming */
@@ -271,6 +271,7 @@ function create(opt) {
     if (p.wait > 0) { p.wait -= DT; vel(p, 0, 0); return; }
     if (p.held) { if (S.t < 2) for (let k = 5; k < 10; k++) if (P[k].row && P[k].y > p.y - .4) { vel(p, 0, 0); return; } p.held = false; } /* waits for the blitzer to go by */
     if (!p.wp || !p.wp.length) { vel(p, 0, 0); return; }
+    if (S.give && p !== ghost && !S.thrown && !S.released && S.t < 2.4 && giveWay(p)) { vel(p, 0, 0); return; }
     if (p.wi >= p.wp.length) { if (p === ghost) { if (g0) { p.vx *= .985; p.vy *= .985; return; } } else if (SETL && settle(p)) return; const q = p.wp[p.wp.length - 1]; if (p.end === 'sit') go(p, q[0], q[1], p.max * .6, true); else { const e = clamp(q[0], -10.8, 10.8); go(p, e, q[1], p.max * .7, true); } return; }
     const q = p.wp[p.wi], last = p.wi === p.wp.length - 1; let d = hyp(q[0] - p.x, q[1] - p.y);
     const v = hyp(p.vx, p.vy);
@@ -278,6 +279,12 @@ function create(opt) {
     if (d < near) { p.wi++; if (f < .82) { p.drive = OUTT; p.cut = S.t; p.sharp = 1 - f; } return route(p); }
     let sp = p.max * .97; if (f < 1) { const c = p.max * f; sp = Math.min(sp, Math.sqrt(c * c + 1.6 * p.acc * (d - near))); } /* break down into the cut */
     go(p, q[0], q[1], sp, last && p.end === 'sit');
+  }
+  /* a blitzer sent from anywhere on the pitch can come straight across a route. Whoever's in it pulls up and lets him by, because standing still is allowed and getting in his way isn't */
+  function giveWay(p) {
+    const q = p.wp[Math.min(p.wi, p.wp.length - 1)], d = hyp(q[0] - p.x, q[1] - p.y); if (d < .3) return false; const wx = (q[0] - p.x) / d * p.max * .8, wy = (q[1] - p.y) / d * p.max * .8;
+    for (let i = 5; i < 10; i++) { const b = P[i]; if (!b.row) continue; const [x0, y0, ux, uy, l] = b.ln, bs = (b.x - x0) * ux + (b.y - y0) * uy, s = (p.x - x0) * ux + (p.y - y0) * uy, gap = s - bs; if (gap < -.1 || gap > 8 || s > l - 1) continue; const tau = Math.max(0, gap - .5) / Math.max(b.vx * ux + b.vy * uy - wx * ux - wy * uy, 3); if (tau > .8) continue; const off = (p.x - x0) * uy - (p.y - y0) * ux, end = off + (wx * uy - wy * ux) * tau; if (off * end < 0 || Math.min(Math.abs(off), Math.abs(end)) < 1.3 && Math.abs(end) < Math.abs(off) + .9) return true; }
+    return false;
   }
   /* the route is run. Against a zone he settles into the gap, against a man on his back he keeps moving away, and once the play breaks down
      the short men go long and the deep ones come back to the ball */
