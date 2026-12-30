@@ -68,9 +68,20 @@ const league = { on: !!PU, st: lg,
 /* ---------- real players in the game: anybody's copy fetches the list, and an account can put one player in it ---------- */
 const real = { on: !!PU, get: v => slow(fetch(PU + '/players?v=' + encodeURIComponent(v || '')).then(r => { if (!r.ok) throw fail(''); return r.json(); }), 10000),
   async ask(o) { need(); const h = { 'content-type': 'application/json', authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, r = await slow(fetch(PU + '/claim', { method: 'POST', headers: h, body: JSON.stringify(o) }).catch(() => { throw fail('No connection. Try again when you’re online.'); })), j = await r.json().catch(() => ({})); if (!r.ok) throw fail(r.status < 500 && /^[A-Z]/.test(j.error || '') ? j.error : 'That didn’t work. Try again in a minute.'); return j; } };
+/* ---------- who's on now: while the game is open it says hello about once a minute, so whoever runs it can see it being played. The counting switch in Options turns this off too ----------
+   what: set by the game, gives what is on the screen. s only lasts as long as the page is open */
+const hs = { what: null, s: Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''), at: 0, w: 60, k: '', up: 0, t0: Date.now(), busy: 0 };
+async function hello(now) {
+  if (!PU || !hs.what || Date.now() - hs.busy < 30000 || document.hidden || !navigator.onLine || !Online.counting()) return; const inn = st.state === 'in', gap = (Date.now() - hs.at) / 1e3; if (!inn && kept('acc') && Date.now() - hs.t0 < 25000) return; /* still signing in */
+  const q = hs.what(), k = [q.w, q.o, q.k, q.f, q.w === 'live' ? q.a : '', inn ? st.who.id : ''].join(); if (!now && (gap < 15 || gap < hs.w && k === hs.k)) return; hs.at = Date.now(); hs.k = k; hs.busy = Date.now();
+  try { const tok = inn && auth.currentUser ? await auth.currentUser.getIdToken() : '', r = await slow(fetch(PU + '/here', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(Object.assign({}, q, { s: hs.s }, tok ? { tok } : {})) })), j = await r.json(); hs.up = 1; hs.w = r.ok ? Math.min(600, Math.max(30, +j.w || 60)) : 300; } catch (e) { hs.w = 120; } hs.busy = 0;
+}
+function bye() { if (!hs.up) return; hs.up = 0; hs.k = ''; try { navigator.sendBeacon(PU + '/here', JSON.stringify({ s: hs.s, bye: 1 })); } catch (e) { } }
+if (PU) { setInterval(() => hello(), 5000); document.addEventListener('visibilitychange', () => { if (document.hidden) bye(); else setTimeout(hello, 1500); }); addEventListener('pagehide', bye); }
+const here = { on: !!PU, set: f => { hs.what = f; }, now: () => hello(1), look: () => call('/boss', { a: 'now' }) };
 if (SW && PU) SW.addEventListener('message', e => { if (e.data && e.data.n) say('tap', e.data.n); });
 const Online = window.Online = {
-  st, push, league, real, waking: () => !!kept('acc'), busy: false, on: f => { subs.push(f); }, oops, load,
+  st, push, league, real, here, waking: () => !!kept('acc'), busy: false, on: f => { subs.push(f); }, oops, load,
   google: () => load().then(() => F.signInWithPopup(auth, Object.assign(new F.GoogleAuthProvider(), {}))),
   email: (e, p, fresh) => load().then(() => { if (fresh && p.length < 8) throw fail('Use at least 8 characters.'); return slow(fresh ? F.createUserWithEmailAndPassword(auth, e, p) : F.signInWithEmailAndPassword(auth, e, p)); }),
   reset: e => load().then(() => F.sendPasswordResetEmail(auth, e)),
@@ -92,7 +103,7 @@ const Online = window.Online = {
   /* everything we hold about somebody, then the account itself */
   async wipe(pw) { const me = need(), u = auth.currentUser; if (st.who.google) await F.reauthenticateWithPopup(u, new F.GoogleAuthProvider()); else await slow(F.reauthenticateWithCredential(u, F.EmailAuthProvider.credential(u.email, pw))); await Online.uninvite(); const p = (await F.get(R('pub/' + me))).val(), v = {}, bl = (await F.get(R('blocks/' + me))).val() || {}; for (const id in fr) { v[`friends/${me}/${id}`] = null; v[`friends/${id}/${me}`] = null; } for (const a of (await F.get(R('reqs/' + me))).exists() ? Object.keys((await F.get(R('reqs/' + me))).val()) : []) { v[`reqs/${me}/${a}`] = null; v[`sent/${a}/${me}`] = null; } for (const a of Object.keys((await F.get(R('sent/' + me))).val() || {})) { v[`reqs/${a}/${me}`] = null; v[`sent/${me}/${a}`] = null; } for (const a in bl) v[`blocks/${me}/${a}`] = null; if (p) v['names/' + p.u.toLowerCase()] = null; v['pub/' + me] = null; v['sq/' + me] = null; v['res/' + me] = null; v['on/' + me] = null; await slow(F.update(R('/'), v)); await pushOff(me, true); if (PU) await slow(call('/forget', {}), 6000).catch(() => { }); await F.deleteUser(u); kept('acc', null); },
   /* counting. No names: one tick a day for each phone without an account, and one for each finished match (c computer, s season, l live, b beat my score) */
-  counting: v => v === undefined ? kept('count') !== '0' : kept('count', v ? null : '0'),
+  counting: v => { if (v === undefined) return kept('count') !== '0'; if (!v) bye(); return kept('count', v ? null : '0'); },
   guest() { if (kept('acc') || (kept('day') || '').endsWith(day())) return; if (Online.counting()) { kept('day', day()); count('g'); } }, played: k => count('m/' + k),
   claim: () => slow(F.set(R('boss'), need())).then(() => { st.boss = true; say('change'); }), stats: () => { need(); return Promise.all([slow(F.get(R('stats'))), slow(F.get(R('pub')))]).then(([a, b]) => ({ stats: a.val() || {}, pub: b.val() || {} })); }
 };
