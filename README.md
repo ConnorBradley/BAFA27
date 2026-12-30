@@ -13,4 +13,4 @@ Notifications are optional too, and off until somebody turns them on. `push/` is
 - Results and fixtures: bafanffl.leaguerepublic.com and americanfootball.ie. National teams: the 2026 World Championships and 2025 European Championships, from Wikipedia and IFAF
 - Commentary: AI voices, recorded in advance with ElevenLabs. Only the names a squad needs are fetched, and no names are sent anywhere
 - Grounds: building outlines at the Nick Newbold Stadium and Platt Lane are from OpenStreetMap, © OpenStreetMap contributors (ODbL)
-- 3D: three.js r128 (MIT). Player bodies: MakeHuman (CC0). Lettering: Barlow, Barlow Condensed and Quantico (Open Font License)
+- 3D: three.js r128 (MIT). Player bodies: MakeHuman (CC0). Lettering: Barlow, Barlow Condensed, Quantico, Overpass and Sedgwick Ave Display (Open Font License)

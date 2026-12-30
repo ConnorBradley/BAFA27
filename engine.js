@@ -192,7 +192,9 @@ const BW = -.3, TW = 1;
 const WHD = 6.5;
 const TA = .08, TB = .55, T0 = 1.4; /* how patient he is, in points */
 function create(opt) {
-  const S = { t: 0, live: true, los: opt.los, down: opt.down || 1, ltg: opt.ltg || (opt.los >= MID ? GOAL : MID), tryPts: opt.tryPts || 0, o: opt.o, d: opt.d, flip: !!opt.flip, ev: [], res: null, ctl: null, humanQB: false, fouls: opt.fouls !== false };
+  const S = { t: 0, live: true, los: opt.los, down: opt.down || 1, ltg: opt.ltg || (opt.los >= MID ? GOAL : MID), tryPts: opt.tryPts || 0, o: opt.o, d: opt.d, flip: !!opt.flip, ev: [], res: null, ctl: null, humanQB: false, fouls: opt.fouls !== false && !opt.street };
+  /* street: full contact, no flags to pull and no fouls. Walls instead of touchlines. gb: which side has its gamebreaker on, O or D */
+  const ST = opt.street || null; S.street = !!ST; S.gb = ''; S.loose = null;
   const rnd = S.rnd = rngOf(opt.seed == null ? (Math.random() * 1e9) | 0 : opt.seed);
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / .7071; };
   const R = Object.assign({}, RAT, opt.rat), los = S.los, L = lineup(S.o, S.flip), TM = opt.team || {}, TO = TM.o || {}, TD = TM.d || [];
@@ -240,7 +242,7 @@ function create(opt) {
   S.carrier = S.sn; S.passer = S.sn; S.ball = null; S.hist = [S.sn]; S.next = (S.o.h || []).map(id => P.findIndex(q => q.id === id)); S.via = viaOf(S.o); S.spots = S.via.includes('p') ? spots(S.o, L).map(s => s && [s[0], los + s[1]]) : []; S.toss = 0; S.tHold = 0; S.released = false; S.qbLegal = false; S.thrown = false; S.dir = 1; S.maxY = -99;
   S.order = (S.o.run ? '' : S.o.p || '').split('').map(id => id === 'Q' ? 0 : P.findIndex(q => q.id === id)); if (leaves(S.o) && S.order.length && !S.order.includes(0)) S.order.push(0); S.crossed = false; S.elig0 = false; S.thrower = S.sn;
   /* right of way: a blitzer who signalled may run straight at the spot where the quarterback takes the snap */
-  S.give = !!(S.d.at && S.d.at.some(Boolean)); for (const b of P) if (b.job === 'blitz') { const dx = (S.sn ? P[S.sn].x : 0) - b.x, dy = (S.sn ? P[S.sn].y : los - 5.2) - b.y, l = hyp(dx, dy); b.ln = [b.x, b.y, dx / l, dy / l, l]; b.row = 1; }
+  S.give = !ST && !!(S.d.at && S.d.at.some(Boolean)); for (const b of P) if (b.job === 'blitz') { const dx = (S.sn ? P[S.sn].x : 0) - b.x, dy = (S.sn ? P[S.sn].y : los - 5.2) - b.y, l = hyp(dx, dy); b.ln = [b.x, b.y, dx / l, dy / l, l]; b.row = 1; }
   /* so the centre releases on the other side of a lone blitzer */
   { const c = P[1], b = P.find(z => z.row); if (b && blitzers === 1 && c.wp && c.wp.length) { const sd = b.x > 0 ? -1.25 : 1.25, w = c.wp[0]; for (const z of c.wp) if (Math.abs(z[0]) < 1.25 && z[1] > los && z[1] < los + 8) z[0] = sd; if (w[1] - c.y > 3 && Math.abs(w[0] - c.x) < .5 * (w[1] - c.y)) c.wp.unshift([sd, los + 1.8]); c.held = c.wait > 0; }
     /* two or more, put wherever somebody has drawn them: he picks the gap he can get through, and keeps off their lines while they're coming */
@@ -418,9 +420,54 @@ function create(opt) {
       }
     }
     p.hx = bx; p.hy = by; vel(p, bx * top, by * top);
+    if (ST) { if (p.jcd <= 0 && !p.mv) for (const d of foes) { const q = hyp(d.x - p.x, d.y - p.y); if (q > 2.7 || d.fl || d.stun > 0 || (d.y - p.y) * dir < -.6) continue; const r = S.rnd(); if (d.dive > 0 && r < .7) S.hurdle(p); else if (r < .26) S.juke(p); else if (r < .5) S.truck(p); else if (r < .62) S.hurdle(p); else p.jcd = .5; break; } return; }
     if (p.jcd <= 0) { for (const d of foes) if (hyp(d.x - p.x, d.y - p.y) < 1.7 && d.stun <= 0) { if (S.rnd() < .5) S.juke(p); else p.jcd = .5; break; } }
   }
   S.juke = p => { if (p.jcd > 0) return false; p.juke = .42; p.jcd = 1.7; S.ev.push({ e: 'juke', k: p.i }); return true; };
+  /* ---------- street: everything that happens when bodies meet ---------- */
+  /* knocked off his feet: he flies, lands, slides and gets up again after T seconds */
+  const MVT = { truck: .6, hurdle: .62 }, fell = S.fell = (p, vx, vy, vz, T) => { p.fl = { t: 0, T, vx, vy, vz, z: vz > 0 ? .02 : 0 }; p.stun = T; p.mv = ''; p.mvT = 0; p.dive = p.juke = p.bd = p.leap = 0; p.want = ''; p.hx = null; p.eng = 0; };
+  const move = (p, m) => { if (!ST || p.jcd > 0 || p.fl || p.mv || p.stun > 0) return false; p.mv = m; p.mvT = MVT[m]; p.jcd = 1.15; S.ev.push({ e: 'move', k: p.i, w: m }); return true; };
+  S.truck = p => move(p, 'truck'); S.hurdle = p => { if (!move(p, 'hurdle')) return false; const v = hyp(p.vx, p.vy); if (v > .5 && v < 6) { p.vx *= 6 / v; p.vy *= 6 / v; } return true; };
+  S.breaker = team => { if (!ST || S.gb || !S.live) return false; S.gb = team; S.gbT = S.t; for (const p of P) if (p.team === team) p.max *= team === 'O' ? p.i === 0 && !S.released ? 1.1 : 1.13 : 1.1; S.ev.push({ e: 'gb', w: team }); return true; };
+  S.hit = function (d, manual) {
+    const c = P[S.carrier]; if (!c || c.team === d.team || d.cd > 0 || d.stun > 0 || d.fl || c.fl) return 0;
+    const dx = c.x - d.x, dy = c.y - d.y, q = hyp(dx, dy) || .01, mine = S.gb && S.gb === d.team, his = S.gb && S.gb === c.team, far = manual === 2;
+    if (q > (manual ? far ? 1.45 : mine ? 2.3 : 1.8 : d.hold > 0 ? .85 : 1.12)) { if (manual) { d.cd = .45; S.ev.push({ e: 'miss', k: d.i }); } return 0; }
+    const ux = dx / q, uy = dy / q, close = (d.vx - c.vx) * ux + (d.vy - c.vy) * uy, front = -(c.vx * ux + c.vy * uy), f = Math.max(0, close) + (manual ? 1.6 : 0) + (far ? 1 : 0) + (mine ? 6 : 0), gang = S.wrT && S.t - S.wrT < .7 ? .16 : 0, air = c.mv === 'hurdle';
+    let pr = (.79 + .05 * (d.bd || 0) + (manual ? .07 : 0) + gang) * (d.team === 'D' ? R.pull * d.k.pull : .92) - (d.hold > 0 ? .3 : 0) + (c.i === S.sn && !S.released ? .08 : 0);
+    if (c.juke > 0) pr -= .5; if (c.mv === 'truck') pr -= front > 2.5 ? .46 : .12; if (air) pr -= far || d.dive > 0 ? .85 : .34; if (his) pr = c.team === 'O' ? .08 + gang : pr * .6; if (mine) pr = Math.max(pr, manual ? .97 : .85);
+    if (S.rnd() < pr) { /* down he goes. A hard one sends him flying, and now and then the ball comes out */
+      const big = mine ? 2 : f > 8.4 || manual && f > 7.6 || air && f > 3.5 ? 1 : 0, l = hyp(d.vx, d.vy), nx = l > 2 ? (d.vx / l * .7 + ux * .3) : ux, ny = l > 2 ? (d.vy / l * .7 + uy * .3) : uy, v = big ? clamp(f * (mine ? .78 : .62), 5.5, 12) : 2.2 + f * .16, y = c.y, fum = c.team === 'O' || c.i > 4 ? S.rnd() < (mine ? .8 : big ? .13 : .015) : false;
+      S.puller = d.i; S.ev.push({ e: 'hit', k: d.i, on: c.i, big, f, air: air ? 1 : 0, far: far ? 1 : 0, fum: fum ? 1 : 0 });
+      const ox = c.vx, oy = c.vy; fell(c, nx * v + ox * .2, ny * v + oy * .2, big ? 2.6 + v * .32 : air ? 2.2 : .9, big ? 2.6 : 1.9); if (far || !big || S.rnd() < .3) fell(d, d.vx * .55, d.vy * .55, far ? .4 : .7, big ? 1.5 : 1.3); else { d.stun = .5; d.vx *= .3; d.vy *= .3; }
+      if (fum) { loosen(c, nx * v, ny * v); return 1; }
+      if (c.team === 'D') end('int', c.x, y, { int: 1, touchback: y >= GOAL, fum: S.fum });
+      else if (y < 0) end('safety', c.x, y, { sack: !S.thrown && !S.released });
+      else end(c.i === S.sn && !S.released ? 'sack' : 'down', c.x, y, { caught: S.thrown });
+      return 1;
+    }
+    S.wrT = S.t; d.cd = .6; const sd = c.vx * uy - c.vy * ux > 0 ? 1 : -1;
+    if (his || c.mv === 'truck') { fell(d, -ux * (his ? 8 : 5.2) + c.vx * .35, -uy * (his ? 8 : 5.2) + c.vy * .35, his ? 4.2 : 2.4, his ? 2.8 : 2.1); if (!his) { c.vx *= .72; c.vy *= .72; } S.ev.push({ e: 'truck', k: c.i, on: d.i, gb: his ? 1 : 0 }); return 0; }
+    if (air) { if (d.dive > 0 || S.rnd() < .5) fell(d, d.vx * .5, d.vy * .5, .3, 1.5); else d.stun = .8; S.ev.push({ e: 'hurdle', k: c.i, on: d.i }); return 0; }
+    if (c.juke > 0) { if (S.rnd() < .55) { fell(d, d.vx * .5 + uy * sd * 1.5, d.vy * .5 - ux * sd * 1.5, .3, 2.1); S.ev.push({ e: 'ankles', k: c.i, on: d.i }); } else { d.stun = .75; S.ev.push({ e: 'miss', k: d.i, on: c.i }); } return 0; }
+    if (far || S.rnd() < .6) fell(d, d.vx * .5, d.vy * .5, .4, 1.6); else d.stun = .7; c.trip = .38; S.ev.push({ e: 'broke', k: c.i, on: d.i }); return 0;
+  };
+  /* the ball is out */
+  function loosen(c, vx, vy) { S.loose = { x: c.x, y: c.y, z: 1.2, vx: vx * .45 + gauss() * 1.6, vy: vy * .45 + gauss() * 1.6, vz: 4.6 + S.rnd() * 1.6, t: 0, by: c.i }; S.carrier = -1; S.passer = -1; S.next = []; S.via = ''; S.order = []; S.released = S.qbLegal = S.snLegal = true; S.fum = 1; S.arm = -1; S.ev.push({ e: 'fumble', k: c.i }); }
+  function rolling() { const b = S.loose; b.t += DT; b.vz -= G * DT; b.x += b.vx * DT; b.y += b.vy * DT; b.z += b.vz * DT;
+    if (b.z < .12) { b.z = .12; if (Math.abs(b.vz) > .9) { b.vz = -b.vz * (.38 + S.rnd() * .22); b.vx = b.vx * .75 + gauss() * .8; b.vy = b.vy * .75 + gauss() * .8; } else { b.vz = 0; b.vx *= .94; b.vy *= .94; } }
+    if (Math.abs(b.x) > HW - .2) { b.x = Math.sign(b.x) * (HW - .2); b.vx *= -.55; } if (b.y < -9.4 || b.y > BACK - .5) { b.y = clamp(b.y, -9.4, BACK - .5); b.vy *= -.55; }
+    if (b.t > .4 && b.z < 1.3) { let k = -1, m = .85; for (const p of P) { if (p.fl || p.stun > 0) continue; const q = hyp(p.x - b.x, p.y - b.y); if (q < m) { m = q; k = p.i; } } if (k >= 0 && S.rnd() < .3) { const p = P[k]; S.loose = null; S.carrier = k; S.hist.push(k); p.hx = null; p.jcd = .3; if (k > 4) S.att = Object.assign({ k: -1, away: S.att ? 0 : 1 }, S.att, { int: 1 }); else { S.thrown = true; } for (const q of P) if (q.team !== p.team) { q.cd = .3; q.react = 0; } S.ev.push({ e: 'scoop', k, own: k < 5 ? 1 : 0 }); } }
+    if (b.t > 9) { S.carrier = b.by; end('down', b.x, clamp(b.y, 0, 49.5), { fum: 1 }); } }
+  /* a team-mate in front of the runner takes somebody out of the way */
+  function block(p) {
+    const c = P[S.carrier]; let t = p.bt; if (!t || t.fl || t.free > S.t || S.tick % 10 === p.i) { let b = null, bs = 13; for (let k = 5; k < 10; k++) { const d = P[k]; if (d.fl || d.free > S.t || d.y < c.y - 2.5) continue; let s = hyp(d.x - c.x, d.y - c.y) + .7 * hyp(d.x - p.x, d.y - p.y); for (let j = 0; j < 5; j++) if (j !== p.i && P[j].bt === d) s += 4.5; if (s < bs) { bs = s; b = d; } } t = p.bt = b; }
+    if (!t) { go(p, clamp(c.x + (p.x > c.x ? 2.6 : -2.6), -HW + 1, HW - 1), c.y + 3.5, p.max * .95); return; }
+    const l = hyp(c.x - t.x, c.y - t.y) || 1, q = hyp(t.x - p.x, t.y - p.y); go(p, t.x + (c.x - t.x) / l * .65 + t.vx * .18, t.y + (c.y - t.y) / l * .65 + t.vy * .18, p.max);
+    if (q < 1.05) { if (!t.eng) { t.eng = S.t; t.engT = .45 + S.rnd() * 1.05; const im = hyp(p.vx - t.vx, p.vy - t.vy); if (im > 6 && S.rnd() < .3) { const ux = (t.x - p.x) / q, uy = (t.y - p.y) / q; fell(t, ux * 5.5 + p.vx * .3, uy * 5.5 + p.vy * .3, 2.2, 2.2); S.ev.push({ e: 'pancake', k: p.i, on: t.i }); return; } } t.hold = .1; if (S.t - t.eng > t.engT) { t.free = S.t + 1.3; t.eng = 0; t.hold = 0; p.bt = null; } }
+  }
+  S.shed = d => { if (d.eng) d.engT -= .22; };
   function pursue(d, c) { const q = hyp(c.x - d.x, c.y - d.y), t = Math.min(q / d.max, 1.1); go(d, clamp(c.x + c.vx * t * .85, -HW, HW), c.y + c.vy * t * .85, d.max); }
   /* Open-field defence as it is coached. The nearest man who can get in front breaks down: he slows, gets wide and low, stays between the runner and
      the goal and takes one side away. Team-mates close the side he leaves open, and the deepest man stays over the top in case the runner gets out. */
@@ -434,6 +481,7 @@ function create(opt) {
   }
   function swarm(d, c) {
     if (S.rt !== S.tick) roles(c); const dx = d.x - c.x, up = d.y - c.y, q = hyp(dx, up) || 1;
+    if (ST) { if (d.hunt == null) d.hunt = S.rnd() < .62 ? 1 : 0; if (d.hunt || S.gb === 'D') { if (d !== S.rL || q < 5) return pursue(d, c); } } /* most of them come flying in */
     if (d === S.rF) {
       const cl = ((d.vx - c.vx) * dx + (d.vy - c.vy) * up) / -q, near = clamp(2.2 + .52 * Math.max(0, cl), 2.6, !S.thrown && c.y < los + .5 ? 3 : BDOWN); /* a run still behind the line is attacked, not waited for */
       if (q < near + (d.bd > 0 ? 1.4 : 0)) { d.bd = Math.min(1, d.bd + DT / .18); d.bdT += DT;
@@ -458,6 +506,7 @@ function create(opt) {
     if (u) { const n = hyp(u.mx, u.my); if (n > .15) { vx = vx * .7 + u.mx / n * p.max * .3; vy = vy * .7 + u.my / n * p.max * .3; } } p.hx = null; vel(p, vx, vy); if (left <= .25 && q < 2.9) S.leap(p);
   }
   S.pull = function (d, manual) {
+    if (ST) return S.hit(d, manual);
     const c = P[S.carrier]; if (!c || c.team === d.team || d.cd > 0 || d.stun > 0) return 0;
     const q = hyp(c.x - d.x, c.y - d.y), bd = d.bd || 0; const far = manual === 2; if (q > (manual ? 1.8 : 1.35 + .2 * bd)) { if (manual) { d.cd = .35; S.ev.push({ e: 'miss', k: d.i }); } return 0; }
     const rel = hyp(c.vx - d.vx, c.vy - d.vy); const f = S.rF, held = d.team === 'D' && f && f !== d && f.bd > .3 && hyp(f.x - c.x, f.y - c.y) < 3.6 ? 1 : 0; /* a team-mate has him squared up, so he can't dodge both */ const fast = d.team === 'D' && !bd && !held && d.y > c.y && rel > 5.5; /* flying in from the front without breaking down is how you get run past */ let pr = (far ? .74 : manual ? fast ? .86 : .94 : fast ? .7 : .84 + .06 * bd + .08 * held) * (d.team === 'D' ? R.pull * d.k.pull : .85) - (c.juke > 0 ? .22 - .12 * Math.max(bd, held) : 0) - clamp(rel - 6, 0, 8) * .02 * (1 - .6 * bd) + (c.i === S.sn && c.y < los ? .06 : 0);
@@ -512,6 +561,7 @@ function create(opt) {
     let thr = (S.tryPts ? .35 : 1) * (TA - Math.max(0, (S.toss ? t + TW : S.t) - T0) * TB - (rush < 4.2 ? .35 : 0) - (rush < 2.6 ? .5 : 0) + (S.t < 3.2 && S.hes ? .6 : 0) + (S.humanD && S.t < 2.5 ? .18 : 0)); if (S.t > 6.3) thr = -5;
     if (bk >= 0 && bv > thr) { S.arm = bk; S.armT = S.t + WIND; S.eye = bk; }
     else if (S.toss && q.y > los - 9 && los < GOAL - 5 && t > .8 && openLane(q)) { S.passer = -1; q.hx = null; } /* nobody at home: keep it and run */
+    else if (ST && !S.toss && (S.t > 3.8 || rush < 2.4) && S.rnd() < .35) { S.passer = -1; S.released = S.qbLegal = S.snLegal = true; q.max *= 1.12; q.acc = 17; q.hx = null; S.ev.push({ e: 'scram', k: q.i }); }
     else if ((rush < 1.9 || S.t > 6.6) && S.rnd() < .4) { if (S.down >= 4 || S.tryPts) bk >= 0 && S.throwTo(bk); else S.throwTo(-1, true); }
   }
   /* hold it too long and they stop waiting: the nearest underneath defender comes up, then the next one */
@@ -581,13 +631,16 @@ function create(opt) {
   S.tick = 0;
   S.step = function () {
     if (!S.live) return; S.tick++; S.t += DT;
-    for (const p of P) { if (p.stun > 0) p.stun -= DT; if (p.cd > 0) p.cd -= DT; if (p.juke > 0) p.juke -= DT; if (p.jcd > 0) p.jcd -= DT; if (p.bd > 0 && p !== S.rF) { p.bd = Math.max(0, p.bd - DT / .25); if (!p.bd) p.bdT = 0; } if (p.flip > 0) p.flip -= DT; if (p.jump > 0) { p.jump -= DT; if (p.jump <= 0) p.flip = .35; } if (p.leap > 0) p.leap -= DT; }
+    for (const p of P) { if (p.stun > 0) p.stun -= DT; if (p.cd > 0) p.cd -= DT; if (p.juke > 0) p.juke -= DT; if (p.jcd > 0) p.jcd -= DT; if (p.bd > 0 && p !== S.rF) { p.bd = Math.max(0, p.bd - DT / .25); if (!p.bd) p.bdT = 0; } if (p.flip > 0) p.flip -= DT; if (p.jump > 0) { p.jump -= DT; if (p.jump <= 0) p.flip = .35; } if (p.leap > 0) p.leap -= DT; if (ST) { if (p.mvT > 0) { p.mvT -= DT; if (p.mvT <= 0) p.mv = ''; } if (p.trip > 0) p.trip -= DT; if (p.hold > 0) p.hold -= DT; else if (p.eng && S.t - p.eng > .3) p.eng = 0; } }
     for (let k = 5; k < 10; k++) { const d = P[k]; if (d.man != null) { const r = P[d.man]; if (!d.hist.length) for (let i = 0, lag = clamp(Math.round(8 + (r.k.rte - d.k.cov) * 2.6), 4, 13); i < lag; i++) d.hist.push([r.x, r.y, r.vx, r.vy]); d.hist.push([r.x, r.y, r.vx, r.vy]); if (!d.lag) d.lag = d.hist.length - 1; if (r.cut > d.saw2) { d.saw2 = r.cut; d.late = Math.round(LATE * r.sharp * (1 - d.k.cov * .35)); } if (d.late > 0) d.late--; else { d.hist.shift(); if (d.hist.length > d.lag && S.tick & 1) d.hist.shift(); } } } /* a sharp cut is seen a beat late, then caught up with */
     if (!S.fakeDone && S.t > .75) { S.fakeDone = true; S.ev.push({ e: 'fake' }); for (let k = 5; k < 10; k++) { const d = P[k]; if (d.job !== 'blitz' && d.job !== 'delay' && S.rnd() < (d.z && d.z[1] > 9 ? .15 : .42) /* the deep men are taught never to step up on a fake */ + (RD ? .35 * RD.run : 0)) d.bite = .35 + S.rnd() * .4; } }
     const cNow = S.carrier;
     for (const p of P) {
       const isC = p.i === S.carrier, u = held(p.i), mine = u && hyp(u.mx, u.my) > .15;
+      if (p.fl) { const f = p.fl; f.t += DT; if (f.z > 0) { f.z += f.vz * DT; f.vz -= G * DT; if (f.z <= 0) f.z = 0; } else { f.vx *= .87; f.vy *= .87; } p.vx = f.vx; p.vy = f.vy; if (f.t >= f.T) { p.fl = null; p.stun = .05; p.vx = p.vy = 0; } continue; }
+      if (ST && p.mv === 'hurdle') { p.hand = .5; continue; } /* nothing to push off in the air */
       if (p.dive > 0) { p.dive -= DT; p.hand = .5; p.vx = p.dx * 9.6; p.vy = p.dy * 9.6; const c = P[S.carrier]; if (c && c.team !== p.team && hyp(c.x - p.x, c.y - p.y) < 1.45 && !p.cd) { p.dive = 0; if (S.pull(p, 2)) return; } else if (p.dive <= 0) { p.stun = .9; p.dive = 0; S.ev.push({ e: 'miss', k: p.i }); } }
+      else if (S.loose && !mine) { if (p.react > 0) p.react -= DT; const b = S.loose, t = Math.min(.5, hyp(b.x - p.x, b.y - p.y) / p.max); go(p, clamp(b.x + b.vx * t, -HW + .3, HW - .3), clamp(b.y + b.vy * t, -9, BACK - .6), p.max); }
       else if (p.want && S.ball && !S.ball.dead && !(p.stun > .12)) { p.hand = .5; hawk(p, u); }
       else if (mine) { const m = Math.min(1, hyp(u.mx, u.my)) * (p.team === 'D' && p.stun > .1 ? .3 : 1) /* a missed flag costs you a stride */, n = hyp(u.mx, u.my); vel(p, u.mx / n * p.max * m, u.my / n * p.max * m); if (p.juke > .3) p.vx += u.mx * 14 * DT; p.hx = null; p.hand = .5;
         /* ease off in front of the runner and he drops into the stance too */ if (p.team === 'D' && isRun(cNow)) { const c = P[cNow], v = hyp(p.vx, p.vy); if (p.y > c.y - .2 && hyp(p.x - c.x, p.y - c.y) < 5 && v < 4.6) p.bd = Math.min(1, p.bd + DT / .18 + (S.rF === p ? 0 : DT / .25)); else if (S.rF === p) p.bd = Math.max(0, p.bd - DT / .25); } }
@@ -608,19 +661,22 @@ function create(opt) {
       else if (S.ball && S.ball.k === p.i) { const b = S.ball, left = Math.max(.05, b.T - b.t), dx = b.x1 - p.x, dy = b.y1 - p.y, d = hyp(dx, dy); if (d < .25) vel(p, p.vx * .9, p.vy * .9); else vel(p, dx / d * Math.min(p.max * 1.03, d / left), dy / d * Math.min(p.max * 1.03, d / left)); }
       else if (S.toss + S.spots.length && S.next.includes(p.i) && S.spots[S.next.indexOf(p.i)]) { const s = S.spots[S.next.indexOf(p.i)].slice(), last = S.next.length === 1 && S.o.run; if (S.next[0] === p.i && S.carrier >= 0) s[1] = Math.min(s[1], P[S.carrier].y - .5); if (last && hyp(s[0] - p.x, s[1] - p.y) < 1.2) p.off = 1; if (p.off) go(p, S.lane, los + 1, p.max * .55); else go(p, s[0], s[1], p.max * .94, !last); } /* back to where the backward pass is coming */
       else if (S.next[0] === p.i || S.next[1] === p.i) meet(p);
+      else if (ST && S.carrier >= 0 && S.carrier < 5 && !S.ball && !S.next.length && (S.att && S.att.done || S.released && S.carrier !== S.passer)) block(p);
       else if (S.att && S.att.done) { const c = P[S.carrier]; if (c && hyp(c.x - p.x, c.y - p.y) < 3) go(p, p.x + (p.x - c.x) * 3, p.y - 1, 4); else vel(p, p.vx * .94, p.vy * .94); }
       else if (S.o.fake && p.id === S.o.fake && !p.sold && S.t < 1.1) { /* the fake: brush past the quarterback on the side you came from, then get on with the route */ const mx = P[0].x + (p.sx < 0 ? -.85 : .85), my = P[0].y + .7; if (hyp(mx - p.x, my - p.y) < .8) { p.sold = S.t; route(p); } else go(p, mx, my, p.max * .68); }
       else if (p.i === 0) { if (S.elig0) route(p); else vel(p, 0, 0); }
       else if (p.jet && !p.wp.length) go(p, p.jet * 11, los + 1.5, p.max * .8);
       else route(p);
     }
+    if (ST) for (const p of P) { if (p.hold > 0) { p.vx *= .55; p.vy *= .55; } if (p.trip > 0) { p.vx *= .93; p.vy *= .93; } if (p.i > 4 && !p.fl && !(p.dive > 0) && !p.cd && !held(p.i) && S.carrier >= 0 && S.carrier < 5 && isRun(S.carrier) && !(p.hold > 0)) { const c = P[S.carrier], q = hyp(c.x - p.x, c.y - p.y); if (q > 1.2 && q < 2.3 && S.rnd() < (p.y < c.y + .4 ? .05 : .014)) S.dive(p); } }
     for (const p of P) {
       p.x += p.vx * DT; p.y += p.vy * DT;
       if (p.team === 'D' && !S.released && p.y < los + .35 && !(p.job === 'blitz' || p.job === 'delay')) { p.y = los + .35; if (p.vy < 0) p.vy = 0; }
+      if (ST) { const lim = HW - .35; if (Math.abs(p.x) > lim) { const v = Math.abs(p.vx); p.x = Math.sign(p.x) * lim; if (p.vx * p.x > 0) { if (v > 3.2 && !(p.wl > S.t)) { p.wl = S.t + .5; S.ev.push({ e: 'wall', k: p.i, v }); } p.vx *= p.fl ? -.4 : 0; if (p.fl) p.fl.vx *= -.4; } } p.y = clamp(p.y, -9.4, BACK - .2); }
       if (p.i !== S.carrier) { p.x = clamp(p.x, -HW + .1, HW - .1); p.y = Math.min(p.y, BACK - .2); }
     }
     // non-contact: team-mates and opponents keep out of each other's space
-    for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) { const A = P[a], B = P[b], dx = B.x - A.x, dy = B.y - A.y, d2 = dx * dx + dy * dy; if (d2 < .49 && d2 > 1e-6 && (S.tick & 1)) { const d = Math.sqrt(d2), f = (.7 - d) / 2 / d; const ca = a === S.carrier ? .2 : 1, cb = b === S.carrier ? .2 : 1; A.x -= dx * f * ca; A.y -= dy * f * ca; B.x += dx * f * cb; B.y += dy * f * cb; } }
+    for (let a = 0; a < 10; a++) for (let b = a + 1; b < 10; b++) { const A = P[a], B = P[b], dx = B.x - A.x, dy = B.y - A.y, d2 = dx * dx + dy * dy; if (d2 < .49 && d2 > 1e-6 && (S.tick & 1)) { const d = Math.sqrt(d2), f = (.7 - d) / 2 / d; if (A.fl || B.fl) continue; const ca = a === S.carrier ? .2 : 1, cb = b === S.carrier ? .2 : 1; A.x -= dx * f * ca; A.y -= dy * f * ca; B.x += dx * f * cb; B.y += dy * f * cb; } }
     if (S.fouls && !S.flagged && !S.thrown && !S.released) lanes();
     // hand-offs
     if (S.live && S.next.length && S.carrier >= 0 && S.via[0] === 'p') { if (!S.humanQB) { const c = P[S.carrier], r = P[S.next[0]], s = S.spots[0], held = S.t - S.tHold, a = tossAt(r, c), near = r.y <= c.y + .6 && hyp(r.x - s[0], r.y - s[1]) < (S.o.run && S.next.length === 1 ? 1.6 : 2.4); if (held > (S.hist.length === 1 ? .42 : .3) && near && (a[1] <= c.y - .1 || !(S.o.run && S.next.length === 1))) S.pitch(r.i); else if (held > 2.6) { S.next = []; S.via = ''; S.passer = S.o.run ? -1 : S.carrier; S.tHand = S.t; } } }
@@ -631,26 +687,28 @@ function create(opt) {
       if (s > .05 && s < .9 && b.z < 3.3 && b.k >= 0) for (let k = 5; k < 10; k++) { const d = P[k]; if (b.tried & 1 << k || d.want && s > .6) continue; const up = d.leap > .08; if (b.z > 2.7 && !up) continue; if (hyp(d.x - b.x, d.y - b.y) < (up ? 1.15 : .62)) { b.tried |= 1 << k; const aware = b.t > .2 || d.job === 'blitz'; if (S.rnd() < (up ? .85 : aware ? .34 : .12)) { if (S.rnd() < (up ? .3 : .24)) { if (b.back) S.att = S.att || { k: b.k, dist: 0, air: 0, err: 0 }; pick(d); } else if (b.back) { S.ev.push({ e: 'break', k }); lost(); } else { S.ev.push({ e: 'break', k }); S.ball = { ...b, dead: 1 }; end('inc', b.x, los, { why: 'batted' }); } break; } } }
       if (S.live && S.ball && b.t >= b.T) b.back ? landBack() : land();
     }
+    if (S.loose) rolling();
     if (!S.live) return;
     const c = S.carrier >= 0 ? P[S.carrier] : null;
     if (c) {
       if (c.team === 'O') {
-        if (c.i === S.sn && !(S.sn ? S.snLegal : S.qbLegal) && !S.thrown && c.y > los + .1) return foul('Illegal run by the quarterback', 'O', 5, los, 'LOD');
+        if (ST) { if (c.i === S.sn && !S.released && c.y > los + .1) { S.released = S.snLegal = S.qbLegal = true; S.passer = -1; S.next = []; S.ev.push({ e: 'scram', k: c.i }); } }
+        else if (c.i === S.sn && !(S.sn ? S.snLegal : S.qbLegal) && !S.thrown && c.y > los + .1) return foul('Illegal run by the quarterback', 'O', 5, los, 'LOD');
         if (c.y > los + .05) { S.crossed = true; if (S.via.includes('p')) { S.next = []; S.via = ''; } }
         if (c.y > los + .1 && c.i === S.passer) S.passer = -1;
         if (S.o.run === 1 && 0) return;
-        if (!S.thrown && c.y > los && los >= GOAL - 5) return foul('Illegal run in the no-running zone', 'O', 5, los, 'LOD');
-        if (Math.abs(c.x) > HW) { if (c.y < 0) return end('safety', c.x, c.y, {}); return end(c.i === S.sn && !S.released ? 'sack' : 'down', c.x, c.y, { oob: 1, caught: S.thrown }); }
+        if (!ST && !S.thrown && c.y > los && los >= GOAL - 5) return foul('Illegal run in the no-running zone', 'O', 5, los, 'LOD');
+        if (!ST && Math.abs(c.x) > HW) { if (c.y < 0) return end('safety', c.x, c.y, {}); return end(c.i === S.sn && !S.released ? 'sack' : 'down', c.x, c.y, { oob: 1, caught: S.thrown }); }
         if (c.y >= GOAL) { if (!S.flagged) S.ev.push({ e: 'td' }); return end('td', c.x, GOAL, { td: 1, caught: S.thrown }); }
       } else {
-        if (Math.abs(c.x) > HW) return end('int', c.x, c.y, { int: 1, oob: 1, touchback: c.y >= GOAL });
+        if (!ST && Math.abs(c.x) > HW) return end('int', c.x, c.y, { int: 1, oob: 1, touchback: c.y >= GOAL });
         if (c.y <= 0) { S.ev.push({ e: 'td' }); return end('dtd', c.x, 0, { int: 1, dtd: 1 }); }
       }
-      if (S.t > 7 && c.i === S.sn && !S.released) return foul('Delay of pass (7 seconds)', 'O', 0, los, 'LOD');
+      if (!ST && S.t > 7 && c.i === S.sn && !S.released) return foul('Delay of pass (7 seconds)', 'O', 0, los, 'LOD');
       const foes = c.team === 'O' ? [5, 10] : [0, 5];
-      for (let k = foes[0]; k < foes[1]; k++) { const d = P[k]; if (d.cd > 0 || d.stun > 0) continue; if (held(k) && d.hand > 0) continue; if (hyp(c.x - d.x, c.y - d.y) < 1.3 + .2 * (d.bd || 0) && S.pull(d)) return; }
+      for (let k = foes[0]; k < foes[1]; k++) { const d = P[k]; if (d.cd > 0 || d.stun > 0) continue; if (held(k) && d.hand > 0 && !(ST && hyp(c.x - d.x, c.y - d.y) < .75)) continue; if (hyp(c.x - d.x, c.y - d.y) < 1.3 + .2 * (d.bd || 0) && S.pull(d)) return; }
     }
-    if (S.t > 16) end(S.ball ? 'inc' : 'down', 0, c ? c.y : los, {});
+    if (S.t > (ST ? 26 : 16)) end(S.ball ? 'inc' : 'down', 0, c ? c.y : los, {});
   };
   function backWorth() { const w = look(P[0]); return w.m > .25 && worth(0, w).v > (P[S.carrier].y < los - 2 ? BW : .3); } /* caught well behind the line, almost any completion beats keeping it */
   function meet(p) { // run to whoever has the ball
@@ -691,6 +749,15 @@ function after(st, r) { // st {pos, los, down, ltg, tryPts}; returns {next, pts:
   return out;
 }
 /* ---------- Expected points: built by simulating every call against every call (see EP below) ---------- */
+/* street: every drive starts on your own 15. A touchdown is 6 and there are no tries. With a gamebreaker on it's 8, and it takes 2 off the other side */
+const SS = 15, sstart = pos => ({ pos, los: SS, down: 1, ltg: MID, tryPts: 0 });
+function afterStreet(st, r) {
+  const o = st.pos, d = 1 - o, a = after(st, r), gb = r.gb || '';
+  if (r.type === 'td' || r.type === 'dtd') { const w = r.type === 'td' ? o : d, on = gb === (w === o ? 'O' : 'D'); a.pts = [0, 0]; a.pts[w === o ? 0 : 1] = on ? 8 : 6; if (on) a.pts[w === o ? 1 : 0] = -2; a.next = sstart(1 - w); a.msg = on ? 'Gamebreaker touchdown' : 'Touchdown'; a.gb = on ? 1 : 0; }
+  else if (r.type === 'safety') { a.next = sstart(d); a.msg = 'Buried in his own end zone, 2 points'; }
+  else if (a.next && a.next.pos !== o) { if (r.type !== 'int') a.next = sstart(d); else { a.next.los = Math.max(a.next.los, 5); if (r.fum) a.msg = 'Ball ripped out'; } }
+  if (a.next) { delete a.next.choose; a.next.tryPts = 0; } return a;
+}
 let EP = root.FLAG_EP || null;
 const TRY = () => EP ? EP.tryV : .75;
 function value(st) { // points the team with the ball expects to come out ahead by
@@ -724,7 +791,7 @@ function mix(M, tau, n) {
   for (let t = 0; t < n; t++) { const w = 1 / (t * .25 + 4); step(R, i => { let v = 0; for (let j = 0; j < C; j++) v += M[i][j] * q[j]; return v; }, p, w); step(C, j => { let v = 0; for (let i = 0; i < R; i++) v -= M[i][j] * p[i]; return v; }, q, w); }
   let v = 0; for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) v += p[i] * q[j] * M[i][j]; return { o: Array.from(p), d: Array.from(q), v };
 }
-const API = { DT, HW, GOAL, MID, FORMATIONS, ROUTES, ZONES, zoneAt, JOBS, OFF, DEF, RAT, parseRoute, lineup, leaves, viaOf, spots, skill, kindOf, isLegal, create, play, start, after, value, pointsOf, good, newAgg, tally, batch, solve, mix, setEP: e => { EP = e; }, getEP: () => EP };
+const API = { DT, HW, GOAL, MID, FORMATIONS, ROUTES, ZONES, zoneAt, JOBS, OFF, DEF, RAT, parseRoute, lineup, leaves, viaOf, spots, skill, kindOf, isLegal, create, play, start, after, sstart, afterStreet, value, pointsOf, good, newAgg, tally, batch, solve, mix, setEP: e => { EP = e; }, getEP: () => EP };
 root.Flag = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 /* background worker: {id, o, d, st, n, seed, opt} -> {id, A} */
