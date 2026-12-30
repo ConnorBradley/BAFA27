@@ -90,7 +90,7 @@ function make(canvas, opts) {
   let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const FW = 40, FH = 90, px = small ? 25 : 36, X = x => (x + FW / 2) * px, Y = y => (y + (FH - 50) / 2) * px;
   /* isH: an amateur ground, marked out with cones. isN: under lights */
-  const isH = () => place !== 'night' && !!window.Home, isN = () => place === 'night' || place === 'homeN', isIn = () => place === 'raven';
+  const isH = () => place !== 'night' && !!window.Home, isN = () => place === 'night' || place === 'homeN', isIn = () => place === 'raven' || place === 'nsc';
   /* a brush that works in yards on the real ground. x0, z0: the yard at the top left of the picture */
   const brush = (g, px, x0, z0, w, h) => { const q = { g, px, rnd }, W = w / px, HH = h / px; g.setTransform(px, 0, 0, px, -x0 * px, -z0 * px);
     q.turf = (a, b, k) => { for (let i = Math.floor(x0 / 4); i * 4 < x0 + W; i++) { g.fillStyle = i & 1 ? b : a; g.fillRect(i * 4, z0, 4.06, HH); } const n = w * h / 150 * Math.min(1, k || 1) | 0, dark = k > 1; for (let i = 0; i < n; i++) { g.fillStyle = rnd() < .42 ? 'rgba(12,20,12,.16)' : rnd() < .5 ? dark ? 'rgba(140,176,140,.07)' : 'rgba(150,200,120,.07)' : 'rgba(0,34,10,.08)'; g.fillRect(x0 + rnd() * W, z0 + rnd() * HH, (1 + rnd() * 1.6) / px, (1 + rnd() * 2.6) / px); } };
