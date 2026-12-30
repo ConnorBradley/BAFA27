@@ -184,6 +184,13 @@ svg[viewBox="0 0 12 20"]{fill:none;stroke:currentColor;stroke-width:2.8;stroke-l
 #act button[data-off="1"]{opacity:.42}#act button[data-on="1"]{box-shadow:0 0 0 5px #ffd83d!important}
 #act kbd{display:none;font:600 11px/1 Barlow,sans-serif;opacity:.75;margin-top:4px;text-transform:none;font-style:normal;letter-spacing:0}@media(hover:hover) and (pointer:fine){#act kbd{display:block}}
 #job{position:absolute;left:14px;bottom:166px;padding:6px 11px;border-radius:7px;background:#1c0710e0;color:#fff;font:700 16px/1.1 Barlow,sans-serif}
+/* a controller: every button on screen shows the one to press */
+.gb{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 5px;border-radius:12px;background:#17070f;color:#fff;border:1.5px solid #ffffff8c;font:700 13px/1 system-ui,"Segoe UI Symbol",sans-serif;font-style:normal;text-transform:none;letter-spacing:0;vertical-align:-5px;box-sizing:border-box}
+#app:not([data-gp=ps]) .gb[data-b="0"]{color:#8fe07a}#app:not([data-gp=ps]) .gb[data-b="1"]{color:#ff8a7d}#app:not([data-gp=ps]) .gb[data-b="2"]{color:#86b9ff}#app:not([data-gp=ps]) .gb[data-b="3"]{color:#ffd83d}#app[data-gp=ps] .gb[data-b="0"]{color:#9cc0ff}#app[data-gp=ps] .gb[data-b="1"]{color:#ff8f8f}#app[data-gp=ps] .gb[data-b="2"]{color:#f3b1df}#app[data-gp=ps] .gb[data-b="3"]{color:#7fe0bd}
+#snap kbd,#aud kbd{display:none}#app[data-gp] #pad{display:none!important}#app[data-gp] #act kbd,#app[data-gp] #aud kbd,#app[data-gp] #pc kbd{display:inline-grid!important;border:0;padding:0;margin:0;min-width:0;opacity:1;background:none}#app[data-gp] #act kbd{margin-top:3px}#app[data-gp] #aud kbd{margin-left:8px;vertical-align:-1px}#app[data-gp] #snap kbd{display:block;position:absolute;right:-4px;top:-6px;z-index:2}#app[data-gp] #snap .gb{min-width:34px;height:34px;border-radius:17px;font-size:18px}
+#thr .gb{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);z-index:2;min-width:21px;height:21px;font-size:12px}#app[data-gp] #thr button:not(.away) span{top:-10px}#app[data-gp] #thr button[data-back="1"]::after{content:none}#thr .away .gb{position:static;transform:none;margin-left:7px}
+#app[data-gp] #tags b[data-g]::before{content:attr(data-g);position:absolute;left:18px;top:-11px;min-width:19px;height:19px;padding:0 3px;box-sizing:border-box;border-radius:10px;display:grid;place-items:center;background:#17070f;color:#fff;border:1.5px solid #fff;font:700 11px/1 system-ui,"Segoe UI Symbol",sans-serif}
+.pct>.gb{flex:none;align-self:center;margin:0 4px}.pcq b .gb{margin-left:7px}.gps{display:grid;gap:9px;padding:0;list-style:none}.gps li{line-height:1.7}.gps li b{display:block;line-height:1.3}
 #nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#fff;background:var(--deep)}
 [hidden]{display:none!important}
 @media(min-width:900px){#bug{left:50%;transform:translateX(-50%)}#bug .n{max-width:150px}}
@@ -320,8 +327,8 @@ button{transition:transform .09s,filter .15s}button:active{transform:scale(.96)}
   <div id="pad"><div id="nub"></div></div>
   <div id="thr"></div>
   <div id="act"><button id="aQB" aria-label="Throw back to the quarterback" hidden><i></i><span>QB</span></button><button id="aTwo" hidden><span>Swat</span><kbd>F</kbd></button><button id="aSwap"><span>Switch</span><kbd>Q</kbd></button><button id="aMain" class="go"><span>Juke</span><kbd>Space</kbd></button></div><div id="job" hidden></div>
-  <button id="snap"><span><svg viewBox="0 0 36 22" aria-hidden="true"><path d="M1 11C6 3 12 1 18 1s12 2 17 10c-5 8-11 10-17 10S6 19 1 11Z" fill="#8a4522"/><path d="M4 8C9 3 13 2 18 2s9 1 14 6C27 5 23 4.6 18 4.6S9 5 4 8Z" fill="#c47a4a"/><path d="M8.4 3.6q2.6 7.4 0 14.8M27.6 3.6q-2.6 7.4 0 14.8M13 11h10M14.6 9v4M18 9v4M21.4 9v4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg><b>Snap</b></span></button>
-  <button id="aud" hidden>Change play</button>
+  <button id="snap"><span><svg viewBox="0 0 36 22" aria-hidden="true"><path d="M1 11C6 3 12 1 18 1s12 2 17 10c-5 8-11 10-17 10S6 19 1 11Z" fill="#8a4522"/><path d="M4 8C9 3 13 2 18 2s9 1 14 6C27 5 23 4.6 18 4.6S9 5 4 8Z" fill="#c47a4a"/><path d="M8.4 3.6q2.6 7.4 0 14.8M27.6 3.6q-2.6 7.4 0 14.8M13 11h10M14.6 9v4M18 9v4M21.4 9v4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg><b>Snap</b></span><kbd></kbd></button>
+  <button id="aud" hidden>Change play<kbd></kbd></button>
  </div>
  </div>
  <div id="pc" role="region" aria-label="Pick a play"></div>
@@ -402,10 +409,10 @@ textarea{font:14px/1.4 ui-monospace,monospace;width:100%;min-height:96px;border:
 <script src="flags.js"></script>
 <script src="talk.js"></script>
 <script src="net.js"></script>
-<script>window.FBC={"apiKey": "AIzaSyAyK_bblj15i95VEbMVt8bEwKP3paCd9bo", "authDomain": "bafa27.firebaseapp.com", "databaseURL": "https://bafa27-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "bafa27", "appId": "1:45742772221:web:93fa827457121fe4bed394", "contact": "cbradley919293@gmail.com", "push": "https://flag27-push.flag27.workers.dev"};window.APPV="94004f"</script>
+<script>window.FBC={"apiKey": "AIzaSyAyK_bblj15i95VEbMVt8bEwKP3paCd9bo", "authDomain": "bafa27.firebaseapp.com", "databaseURL": "https://bafa27-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "bafa27", "appId": "1:45742772221:web:93fa827457121fe4bed394", "contact": "cbradley919293@gmail.com", "push": "https://flag27-push.flag27.workers.dev"};window.APPV="657eea"</script>
 <script src="online.js"></script>
 <script src="game.js"></script>
-<script>window.BV='bafa27-fe11b98ce6'</script>
+<script>window.BV='bafa27-92a961381a'</script>
 <script src="app.js"></script>
 </body>
 </html>
