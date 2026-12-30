@@ -35,3 +35,4 @@ function open(code, host, on, hubs) {
 }
 window.Net = { open, code: () => rid(9), rid };
 })();
+;(self.BVF=self.BVF||{})["net.js"]="6b93c842db";

@@ -27,3 +27,4 @@ const draw = (g, code, x, y, w, h) => { const f = F[code]; if (!f) return; g.sav
 const url = code => made[code] || (made[code] = (() => { const c = document.createElement('canvas'); c.width = 144; c.height = 132; const g = c.getContext('2d'), rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }; g.save(); rr(3, 20, 138, 92, 7); g.clip(); draw(g, code, 3, 20, 138, 92); g.restore(); rr(3, 20, 138, 92, 7); g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 2.5; g.stroke(); return c.toDataURL('image/png'); })());
 window.Flags = { draw, url, has: c => !!F[c] };
 })();
+;(self.BVF=self.BVF||{})["flags.js"]="9ca37c43f9";

@@ -69,3 +69,4 @@ function make(R, sc, small) {
 }
 window.Venue = { make, cv, FONT };
 })();
+;(self.BVF=self.BVF||{})["venue.js"]="588769b83e";

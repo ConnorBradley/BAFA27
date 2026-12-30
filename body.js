@@ -265,3 +265,4 @@ function capeStep(b, dt, vx, vz) {
 }
 window.Athlete = { make, pose, sculpt, VAR, cape };
 })();
+;(self.BVF=self.BVF||{})["body.js"]="21001db682";

@@ -180,3 +180,4 @@ function wear(b, i, u) { all.push(b); const w = i % 11, L = S.looks[w], B = b.bo
 function detail(b, cam, near) { if (!b.geo) return; if (b.bl) Bling.glint(b, b.g.position.distanceTo(cam.position), b.g.position.distanceTo(cam.position) * Math.tan(cam.fov * .00873)); const d = b.g.position.distanceTo(cam.position) * Math.tan(cam.fov * .00873) * 2.2, g = b.geo[d < near ? 0 : 1]; if (b.mesh.geometry !== g) b.mesh.geometry = g; if (b.ex) for (const m of b.ex) m.visible = m.far || d < near * 2.2; }
 window.Man = { _: { body, hair, fit, skull }, wear, depth, detail, look, tint, clean, plain, chance, pack, unpack, OPT: { TONE, HAIR: HAIR.map(q => q[0]), HCOL, BEARD, EYES: EYES.map(q => q[0]), SPEC, HAT, WCOL, BUILD: BUILD.map(q => q[0]), SLV, BTS, faces: nT }, ready: () => Promise.all(wait), looks: S.looks };
 })();
+;(self.BVF=self.BVF||{})["man.js"]="b1a97c3d79";

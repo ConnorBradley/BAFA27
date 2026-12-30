@@ -580,3 +580,4 @@ attribute float hd,lb;attribute vec4 iv;attribute vec3 ib,is;vec3 rx(vec3 p,floa
 }
 window.Grounds = { make, day, CX, CZ, LIST: { stirling: 'University of Stirling', raven: 'Ravenscraig', burnage: 'Burnage Rugby Club', belle: 'National Speedway Stadium', albert: 'Albert Park', cork: 'Tramore Valley Park', intl: 'Tournament ground', cov: 'Nick Newbold Stadium', platt: 'Platt Lane', deramore: 'Deramore Park', pollock: 'Pollock Park', vale: 'Vale Centre', nsc: 'National Sports Campus', welly: 'Wellingborough Rugby Club' } };
 })();
+;(self.BVF=self.BVF||{})["grounds.js"]="ce03ee78ef";

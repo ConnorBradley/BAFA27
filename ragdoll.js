@@ -69,3 +69,4 @@ function apply(r, w) {
 const flat = r => { /* +1 on his back, -1 on his front */ Z.crossVectors(X.copy(r.p[HR]).sub(r.p[HL]), Y.copy(r.p[CH]).sub(r.p[PEL])).normalize(); return Z.y < 0 ? 1 : -1; };
 window.Ragdoll = { make, tick, apply, restore, flat, PEL, CH, HD };
 })();
+;(self.BVF=self.BVF||{})["ragdoll.js"]="743787f783";

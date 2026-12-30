@@ -193,3 +193,4 @@ function make(A) { /* A: what game.js lends us. Getters for anything that change
 }
 window.Street = { make, CREWS, FULL };
 })();
+;(self.BVF=self.BVF||{})["street.js"]="9733ae1ea6";

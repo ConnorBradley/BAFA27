@@ -79,3 +79,4 @@ T.leave = () => { D = null; T.stop(); }; T.going = () => !!D;
 /* for the squad screen: how a name will sound */
 T.hear = async s => { if (!ac || !await T.load()) return false; const k = T.name(s), o = on; if (!k) return false; on = () => true; T.stop(); T.say(['tdby.1', 'n:' + k], { pri: 9 }); on = o; return true; };
 })();
+;(self.BVF=self.BVF||{})["talk.js"]="4297eb5b37";

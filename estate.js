@@ -182,3 +182,4 @@ function make(id, c) {
 }
 window.Estate = { make, LIST, is: id => !!LIST[id], LIGHT };
 })();
+;(self.BVF=self.BVF||{})["estate.js"]="3d43cd5565";

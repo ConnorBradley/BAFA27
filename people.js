@@ -39,3 +39,4 @@ const P = window.People = { OFF, DEF, back, list: [], ver: 0, me: null, crowd, /
     return { on: on.map((q, i) => q ? man(q) : Object.assign({}, all[i], { num: num(all[i].num) })), bench: [...L.filter(q => !used.has(q)).map(man), ...all.slice(10).map(q => Object.assign({}, q, { num: num(q.num) }))].slice(0, 4) };
   } };
 })();
+;(self.BVF=self.BVF||{})["people.js"]="705b49448f";

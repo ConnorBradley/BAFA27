@@ -69,3 +69,4 @@ function glint(b, d, z) { const Q = b.bl; if (!Q || !Q.spots.length) return; con
   if (Q.on > 0) { Q.on -= dt / .42; const k = Math.sin(Math.max(0, Q.on) * Math.PI); Q.s.visible = Q.on > 0 && k > .02; Q.s.scale.setScalar(k * Math.min(.5, Math.max(.06, .035 + d * .016))); } }
 window.Bling = { split, join, wear, glint, BELT, all: 524287 };
 })();
+;(self.BVF=self.BVF||{})["bling.js"]="0b3d10207d";

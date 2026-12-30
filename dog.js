@@ -59,3 +59,4 @@ c=vF.z>0.?mix(c,c*vec3(.76,.62,.52),vF.z):mix(c,vec3(.80,.60,.43)*(.6+.5*n),-vF.
 }
 window.Dog = { make };
 })();
+;(self.BVF=self.BVF||{})["dog.js"]="bad0874058";

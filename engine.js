@@ -800,3 +800,4 @@ if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScop
   root.onmessage = e => { const q = e.data; if (q.ep) { EP = q.ep; return; } root.postMessage({ id: q.id, A: batch(q.o, q.d, q.st, q.n, q.seed, q.opt) }); };
 }
 })(typeof self !== 'undefined' ? self : globalThis);
+;(self.BVF=self.BVF||{})["engine.js"]="ecaf30e115";
