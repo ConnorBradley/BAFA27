@@ -66,7 +66,7 @@ function make(id, c) {
     for (let i = 0; i < 260; i++) { g.fillStyle = r() < .7 ? 'rgba(28,26,28,.55)' : 'rgba(215,205,205,.4)'; g.beginPath(); g.arc((r() - .5) * 26, (r() - .5) * 72, .025 + r() * .03, 0, 7); g.fill(); }
     for (const [x, z] of [[-11.2, 3], [11.2, -21]]) { g.fillStyle = '#26262a'; g.fillRect(x - .4, z - .4, .8, .8); g.fillStyle = '#0b0b0d'; for (let i = 0; i < 5; i++) g.fillRect(x - .32, z - .32 + i * .14, .64, .06); }
     g.setTransform(1, 0, 0, 1, 0, 0); };
-  court.redraw(paintCourt);
+  /* however many things ask for it at once, it's painted once */ let cq = 0; const courtSoon = () => { if (cq) return; cq = 1; Promise.resolve().then(() => { cq = 0; court.redraw(paintCourt); }); }; courtSoon();
   const pools = dusk ? [[-9.5, -12.5], [9.5, 12.5], [-9.5, 24], [9.5, -26]] : night ? [[-6.5, -21], [6.5, -21], [-6.5, 0], [6.5, 0], [-6.5, 21], [6.5, 21]] : [];
   const cm = new T.MeshStandardMaterial({ map: court, roughness: .86, metalness: 0 }); cm.color.setRGB(...(dusk ? [.56, .55, .6] : night ? [.5, .5, .5] : [.66, .65, .63]));
   cm.onBeforeCompile = s => { s.uniforms.uP = { value: Array.from({ length: 6 }, (_, i) => new T.Vector3(...(pools[i] ? [pools[i][0], pools[i][1], 1] : [0, 0, 0]))) }; s.uniforms.uPc = { value: C(dusk ? '#ff9a3c' : '#ffe0b0').multiplyScalar(dusk ? .2 : .3) }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwP=(modelMatrix*vec4(position,1.)).xyz;');
@@ -126,11 +126,11 @@ function make(id, c) {
 
   const out = { G, street: P, dome: sky, turf: floor, paint() { }, light() { }, surf: { cx: 0, cz: 0, hw: 1, hl: 1 }, sunX: 1,
     /* the crews' names go down at the ends */
-    kit(t) { const n = t.map(x => [x.sn, x.col].join()).join('|'); if (n === out.kk) return; out.kk = n; crewT[0] = { sn: t[0].sn, col: t[0].tag || t[0].col }; crewT[1] = { sn: t[1].sn, col: t[1].tag || t[1].col }; court.redraw(paintCourt); },
+    kit(t) { const n = t.map(x => [x.sn, x.col].join()).join('|'); if (n === out.kk) return; out.kk = n; crewT[0] = { sn: t[0].sn, col: t[0].tag || t[0].col }; crewT[1] = { sn: t[1].sn, col: t[1].tag || t[1].col }; courtSoon(); },
     /* somebody has hit the fence */ rattle(x, z, v) { uH.value.set(x > 0 ? HX : -HX, z, Math.min(.5, v * .05), 0); },
     tick(dt) { uT.value += dt; uH.value.w += dt; for (const f of live) f(dt); },
     intro: [t => [[-30 + 8 * t, 13 - 3 * t, 30 - 10 * t], [0, 4, -20]], t => [[9 - 4 * t, 1.5, 24 - 8 * t], [-3, 3.2, -14]], t => [[-8 + 5 * t, 2.2 + t, -16 + 3 * t], [2, 1.2, 6]]] };
-  ({ cage, garages, flyover })[id](); bake(); K.forest(lists, G, 0, 0); if (document.fonts) document.fonts.load('40px ' + SPRAY).then(() => court.redraw(paintCourt)).catch(() => { }); return out;
+  ({ cage, garages, flyover })[id](); bake(); K.forest(lists, G, 0, 0); if (document.fonts && !document.fonts.check('40px ' + SPRAY)) document.fonts.load('40px ' + SPRAY).then(courtSoon).catch(() => { }); return out;
 
   /* ---------- Byron House: a caged court at the foot of the towers, last of the light ---------- */
   function cage() {
@@ -183,4 +183,4 @@ function make(id, c) {
 }
 window.Estate = { make, LIST, is: id => !!LIST[id], LIGHT };
 })();
-;(self.BVF=self.BVF||{})["estate.js"]="28ab278dc7";
+;(self.BVF=self.BVF||{})["estate.js"]="b22b0afe45";

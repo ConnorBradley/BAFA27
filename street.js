@@ -29,7 +29,7 @@ function make(A) { /* A: what game.js lends us. Getters for anything that change
   const on = () => { const m = A.mode; return m === 'street' ? A.cfg.sm : m === 'match' && A.M && A.M.sm || null; };
   /* ---------- who is who ---------- */
   const crew = id => CREWS.find(c => c.id === id) || CREWS[0], kitOf = c => ({ name: c.n, sn: c.sn, id: -40 - CREWS.indexOf(c), col: c.col, ink: c.ink, field: c.col, num: c.num, shirt: c.shirt, short: c.short, sock: c.sock, trim: c.trim, edge: c.edge, belt: '#17171a', flag: '#17171a', cry: '', tag: c.col, street: 1, bk: 1 });
-  let tk = '', tv = null; const teams = z => { const mine = A.clubKit(), k = z.c.join() + mine.name + mine.shirt; if (k !== tk) { tk = k; tv = z.c.map(id => id === 'mine' ? Object.assign({}, mine, { short: '#1f2126', shs: null, tag: mine.id === 50 || mine.id === 73 ? '#d5d8dd' : lum(mine.col) < .2 && lum(mine.trim || '#000000') > .4 ? mine.trim : bright(mine.col), bk: 1 }) : kitOf(crew(id))); if (near(tv[0].tag, tv[1].tag)) tv[z.c[0] === 'mine' ? 0 : 1].tag = near('#f4f4f0', tv[1].tag) ? '#ffd23c' : '#f4f4f0'; } return tv; };
+  let tk = '', tv = null; const teams = z => { const mine = A.clubKit(), k = z.c.join() + mine.name + mine.shirt; if (k !== tk) { tk = k; tv = z.c.map(id => id === 'mine' ? Object.assign({}, mine, { short: '#1f2126', shs: null, tag: mine.id === 50 || mine.id === 73 ? '#d5d8dd' : lum(mine.col) < .2 && lum(mine.trim || '#000000') > .4 ? mine.trim : bright(mine.col), bk: 1 }) : kitOf(crew(id))); if (near(tv[0].tag, tv[1].tag)) tv[z.c[0] === 'mine' ? 0 : 1].tag = near('#f4f4f0', tv[1].tag) ? '#ffd23c' : '#f4f4f0'; /* and the shirts. If they're hard to tell apart, the crew turns out in its own bright colour instead, or in white */ const far = window.League.far, i = z.c[1] === 'mine' ? 0 : 1, a = tv[1 - i], b = tv[i]; if (z.c[i] !== 'mine' && far(a.shirt, b.shirt) < 45) { const c = [b.col, '#f1f1ee', '#ffd23c'].find(q => far(a.shirt, q) >= 45) || '#f1f1ee', dk = '#17181b'; tv[i] = Object.assign({}, b, { shirt: c, num: dk, edge: c, trim: dk, short: dk, sock: c }); } } return tv; };
   const lum = c => { const q = new T.Color(c); return .3 * q.r + .6 * q.g + .1 * q.b; }, near = (a, b) => { const p = new T.Color(a), q = new T.Color(b); return Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b) < .38; };
   /* a club's colour, light enough to read on black and to spray on concrete */
   const bright = c => { const q = new T.Color(c), h = {}; q.getHSL(h); q.setHSL(h.h, Math.min(1, h.s * 1.15), Math.max(h.s < .12 ? .82 : .62, h.l)); return '#' + q.getHexString(); };
@@ -193,4 +193,4 @@ function make(A) { /* A: what game.js lends us. Getters for anything that change
 }
 window.Street = { make, CREWS, FULL };
 })();
-;(self.BVF=self.BVF||{})["street.js"]="9733ae1ea6";
+;(self.BVF=self.BVF||{})["street.js"]="8efd2d07c4";

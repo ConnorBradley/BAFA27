@@ -57,13 +57,17 @@ function lgAgain() { if (!lg.want) { lg.state = 'shut'; return; } lg.state = 'lo
 /* tells the chat who you are, once you're signed in */
 async function lgIn() { if (st.state !== 'in' || !lg.sock || lg.sock.readyState !== 1) return; const w = lg.sock; try { const t = await auth.currentUser.getIdToken(); if (w === lg.sock) w.send(JSON.stringify({ a: 'in', t })); } catch (e) { console.warn(e); } }
 const lgAsk = o => new Promise((ok, no) => { if (!lg.sock || lg.sock.readyState !== 1) return no(fail('No connection. Try again when you’re online.')); const q = 'q' + ++lg.n; lg.q[q] = [ok, no]; setTimeout(() => { if (lg.q[q]) { delete lg.q[q]; no(fail('No answer. Check your connection and try again.')); } }, 9000); lg.sock.send(JSON.stringify(Object.assign({ q }, o))); });
+/* a random code, made the first time you send feedback, so an answer can find its way back without an account */
+const mailK = mk => { try { let k = localStorage.getItem('fives.mail') || ''; if (!k && mk) { k = Array.from(crypto.getRandomValues(new Uint8Array(28)), b => (b % 36).toString(36)).join(''); localStorage.setItem('fives.mail', k); } return k; } catch (e) { return ''; } };
 const league = { on: !!PU, st: lg,
   open(f) { lg.subs = f; lg.want = true; clearTimeout(lg.tm); lg.back = 0; if (lg.sock) { lgIn(); f('all'); } else lgOpen(); }, shut() { lg.subs = null; lg.want = false; clearTimeout(lg.tm); clearInterval(lg.ping); const w = lg.sock; lg.sock = null; lg.me = null; lg.state = 'shut'; if (w) try { w.close(); } catch (e) { } },
   /* post something. Works from anywhere in the game: if the chat isn't open, it's opened just for this */
   async post(o, at) { need(); const was = lg.want; if (!lg.sock) { lg.want = false; lgOpen(); } try { for (let i = 0; i < 100 && !(lg.me && lg.sock && lg.sock.readyState === 1); i++) await new Promise(r => setTimeout(r, 100)); if (!lg.me) throw fail('No connection. Try again when you’re online.'); return await lgAsk(Object.assign({ a: at || 'say' }, o)); } finally { if (!was && !lg.want) league.shut(); } },
   report: i => lgAsk({ a: 'rep', i }), ban: (i, d) => lgAsk({ a: 'ban', i, d }), drop: i => league.post({ i }, 'del'), more() { if (lg.sock && lg.l.length && !lg.end) lg.sock.send(JSON.stringify({ a: 'more', i: lg.l[0].i })); },
   peek: () => slow(fetch(PU + '/league').then(r => { if (!r.ok) throw fail(''); return r.json(); }), 8000),
-  async feedback(x, w) { const h = { 'content-type': 'application/json' }; if (auth && auth.currentUser) h.authorization = 'Bearer ' + await auth.currentUser.getIdToken(); const r = await slow(fetch(PU + '/feedback', { method: 'POST', headers: h, body: JSON.stringify({ x, w }) }).catch(() => { throw fail('No connection. Try again when you’re online.'); })), j = await r.json().catch(() => ({})); if (!r.ok) throw fail(r.status < 500 && j.error || 'That didn’t send. Try again in a minute.'); },
+  async feedback(x, w) { const h = { 'content-type': 'application/json' }; if (auth && auth.currentUser) h.authorization = 'Bearer ' + await auth.currentUser.getIdToken(); const r = await slow(fetch(PU + '/feedback', { method: 'POST', headers: h, body: JSON.stringify({ x, w, k: mailK(1) }) }).catch(() => { throw fail('No connection. Try again when you’re online.'); })), j = await r.json().catch(() => ({})); if (!r.ok) throw fail(r.status < 500 && j.error || 'That didn’t send. Try again in a minute.'); },
+  /* answers to feedback you've sent, to your account or to this copy of the game. read: the ones you've just seen */
+  async inbox(read) { const k = mailK(), h = { 'content-type': 'application/json' }, u = auth && auth.currentUser; if (!k && !u) return []; if (u) h.authorization = 'Bearer ' + await u.getIdToken(); const r = await slow(fetch(PU + '/inbox', { method: 'POST', headers: h, body: JSON.stringify({ k, read }) })); if (!r.ok) throw fail(''); return (await r.json()).l || []; },
   boss: o => call('/boss', o || { a: 'look' }) };
 /* ---------- real players in the game: anybody's copy fetches the list, and an account can put one player in it ---------- */
 const real = { on: !!PU, get: v => slow(fetch(PU + '/players?v=' + encodeURIComponent(v || '')).then(r => { if (!r.ok) throw fail(''); return r.json(); }), 10000),
@@ -74,7 +78,7 @@ const hs = { what: null, s: Array.from(crypto.getRandomValues(new Uint8Array(12)
 async function hello(now) {
   if (!PU || !hs.what || Date.now() - hs.busy < 30000 || document.hidden || !navigator.onLine || !Online.counting()) return; const inn = st.state === 'in', gap = (Date.now() - hs.at) / 1e3; if (!inn && kept('acc') && Date.now() - hs.t0 < 25000) return; /* still signing in */
   const q = hs.what(), k = [q.w, q.o, q.k, q.f, q.w === 'live' ? q.a : '', inn ? st.who.id : ''].join(); if (!now && (gap < 15 || gap < hs.w && k === hs.k)) return; hs.at = Date.now(); hs.k = k; hs.busy = Date.now();
-  try { const tok = inn && auth.currentUser ? await auth.currentUser.getIdToken() : '', r = await slow(fetch(PU + '/here', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(Object.assign({}, q, { s: hs.s }, tok ? { tok } : {})) })), j = await r.json(); hs.up = 1; hs.w = r.ok ? Math.min(600, Math.max(30, +j.w || 60)) : 300; } catch (e) { hs.w = 120; } hs.busy = 0;
+  try { const tok = inn && auth.currentUser ? await auth.currentUser.getIdToken() : '', r = await slow(fetch(PU + '/here', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(Object.assign({}, q, { s: hs.s }, tok ? { tok } : {})) })), j = await r.json(); hs.up = 1; hs.w = r.ok ? Math.min(600, Math.max(30, +j.w || 60)) : 300; if (r.ok && j.m) say('mail', j.m); } catch (e) { hs.w = 120; } hs.busy = 0;
 }
 function bye() { if (!hs.up) return; hs.up = 0; hs.k = ''; try { navigator.sendBeacon(PU + '/here', JSON.stringify({ s: hs.s, bye: 1 })); } catch (e) { } }
 if (PU) { setInterval(() => hello(), 5000); document.addEventListener('visibilitychange', () => { if (document.hidden) bye(); else setTimeout(hello, 1500); }); addEventListener('pagehide', bye); }
@@ -109,4 +113,4 @@ const Online = window.Online = {
 };
 if (kept('acc')) load().catch(() => { });
 })();
-;(self.BVF=self.BVF||{})["online.js"]="d060909b60";
+;(self.BVF=self.BVF||{})["online.js"]="470a53e743";

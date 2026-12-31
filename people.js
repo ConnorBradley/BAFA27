@@ -23,7 +23,7 @@ const made = {}, crowd = id => {
 /* two of the Crows, who are there until they put themselves in */
 const REG = [{ p: '#13', c: 'Manchester Crows', n: 'Luka', m: 13, o: 1, f: 0, l: { f: 2, t: 5, h: 2, c: 0, b: 0, e: 0, g: 0, w: 0, x: 0, cm: 181, bd: 2, sl: 0, sc: 1, lg: 0, bt: 1, gv: 0 } }, { p: '#87', c: 'Manchester Crows', n: 'Shanahan', m: 87, o: 2, f: 0, l: { f: 10, t: 8, h: 2, c: 3, b: 1, e: 4, g: 0, w: 0, x: 0, cm: 188, bd: 3, sl: 0, sc: 1, lg: 0, bt: 0, gv: 1 } }];
 /* what a place on the pitch is called, and which of the ten it is. 0 to 4 have the ball, 5 to 9 don't, from left to right */
-const OFF = [['', 'I don’t'], ['Quarterback', 'Quarterback', [0]], ['Centre', 'Centre', [1]], ['Receiver', 'Receiver', [2, 3, 4]]], DEF = [['', 'I don’t'], ['Blitzer', 'Blitzer', [7]], ['Safety', 'Middle or safety', [6, 8]], ['Corner', 'Corner', [5, 9]]];
+const OFF = [['', 'Not me'], ['Quarterback', 'Quarterback', [0]], ['Centre', 'Centre', [1]], ['Receiver', 'Receiver', [2, 3, 4]]], DEF = [['', 'Not me'], ['Blitzer', 'Blitzer', [7]], ['Safety', 'Middle or safety', [6, 8]], ['Corner', 'Corner', [5, 9]]];
 const P = window.People = { OFF, DEF, back, list: [], ver: 0, me: null, crowd, /* the one person Connor made something for */ gift: q => !!q && /crows/i.test(q.c || '') && (/\bshanahan$/i.test(String(q.n || '').trim()) || +q.m === 87 && /^phil/i.test(String(q.n || '').trim())),
   /* what the server sent. A row is { p id, n name, m number, s how to say it, c club, d country, o and f where they play, l look } */
   take(l) { P.list = (Array.isArray(l) ? l : []).map(P.clean).filter(Boolean); P.ver++; },
@@ -39,4 +39,4 @@ const P = window.People = { OFF, DEF, back, list: [], ver: 0, me: null, crowd, /
     return { on: on.map((q, i) => q ? man(q) : Object.assign({}, all[i], { num: num(all[i].num) })), bench: [...L.filter(q => !used.has(q)).map(man), ...all.slice(10).map(q => Object.assign({}, q, { num: num(q.num) }))].slice(0, 4) };
   } };
 })();
-;(self.BVF=self.BVF||{})["people.js"]="705b49448f";
+;(self.BVF=self.BVF||{})["people.js"]="e9a9cf4138";
