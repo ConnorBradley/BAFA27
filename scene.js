@@ -9,7 +9,7 @@ const Z = y => 25 - y;
 function paths(o, flip) {
   const L = F.lineup(o, flip), out = {}, m = flip ? -1 : 1;
   if (o.free) { // drawn by hand: show exactly what was drawn
-    const h = o.h || [], V = F.viaOf(o), at = F.spots(o, L); for (const k of ['C', 'X', 'Y', 'Z', 'QB']) { const r = o.r[k], p = L[k], run = h.includes(k); if (k === 'QB' && !(r && r.pts.length && (h.length || o.sn))) continue; let pts = (r ? r.pts : []).map(q => [q[0] * m, Math.min(q[1], 19)]); const c = h.indexOf(k), sp = c >= 0 && at[c]; if (sp && k !== 'QB' && !p.pit) pts = [sp].concat(pts); if (o.fake === k || h.length > 1 && h[0] === k && V[0] === 'h' && !p.jet && !o.sn) pts = [[p.sx < 0 ? -.85 : .85, -5.3]].concat(pts); if (p.mot) pts = [[p.x, p.y]].concat(pts); out[k] = { st: [p.sx, p.sy], pts, end: run ? 'go' : p.end, run }; } return out;
+    const h = o.h || [], V = F.viaOf(o), at = F.spots(o, L); for (const k of ['C', 'X', 'Y', 'Z', 'QB']) { const r = o.r[k], p = L[k], run = h.includes(k); if (p.stay) { const i = h.indexOf(k), z = i >= 0 && at[i] || [p.sx, p.sy]; out[k] = { st: [p.sx, p.sy], pts: (i >= 0 && at[i] ? [at[i]] : []).concat([[z[0], z[1] - 2.2]]), end: 'sit', run: false }; continue; } if (k === 'QB' && !(r && r.pts.length && (h.length || o.sn))) continue; let pts = (r ? r.pts : []).map(q => [q[0] * m, Math.min(q[1], 19)]); const c = h.indexOf(k), sp = c >= 0 && at[c]; if (sp && k !== 'QB' && !p.pit) pts = [sp].concat(pts); if (o.fake === k || h.length > 1 && h[0] === k && V[0] === 'h' && !p.jet && !o.sn) pts = [[p.sx < 0 ? -.85 : .85, -5.3]].concat(pts); if (p.mot) pts = [[p.x, p.y]].concat(pts); out[k] = { st: [p.sx, p.sy], pts, end: run ? 'go' : p.end, run }; } return out;
   }
   for (const k of ['C', 'X', 'Y', 'Z']) {
     const p = L[k], st = [p.sx, p.sy]; let pts, end = p.end, run = false;
@@ -357,4 +357,4 @@ function make(canvas, opts) {
 }
 window.Pitch = { make };
 })();
-;(self.BVF=self.BVF||{})["scene.js"]="763bc71810";
+;(self.BVF=self.BVF||{})["scene.js"]="886c6ac713";

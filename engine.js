@@ -156,7 +156,7 @@ function drawn(o, flip) {
   for (const k of ['QB', 'C', 'X', 'Y', 'Z']) {
     const s = k === 'QB' ? o.sn && o.pos.QB || [0, -5.2] : k === 'C' ? [0, -.4] : o.pos[k], r = o.r[k] || { pts: [] }, dir = Math.sign((o.lane || 0) - s[0]) || 1, at = h.indexOf(k), gives = at >= 0 && h.lastIndexOf(k) < h.length - 1, sp = at >= 0 && V[at] === 'p' ? (k === 'QB' ? '' : 'pitch') : k !== 'QB' && h[0] === k ? (o.jet === k && -s[0] * dir > 4.4 ? 'jet' : 'draw') /* lined up too close for a jet: take it from where they stand */ : k !== 'QB' && at > 0 ? 'rev' : k === o.sn && !h.length ? 'snap' : '';
     const back = at >= 0 && V[at] === 'p' && !(o.ct && o.ct[at]) && k !== 'QB' && r.pts && r.pts.length && r.pts[0][1] < -3.4 ? 1 : 0; /* their first point is where they catch the backward pass */
-    const q = out[k] = { x: s[0] * m, y: s[1], sx: s[0] * m, sy: s[1], pts: sp && !gives || k === 'QB' && !leaves(o) ? [] : k === o.sn && !h.length ? [] : cut(back ? r.pts.slice(1) : r.pts) /* whoever gives the ball back runs what was drawn */, pit: back ? cut(r.pts)[0] : null, end: r.pts && r.pts.length ? r.end || 'go' : 'sit', wait: r.wait || 0, special: sp };
+    const q = out[k] = { x: s[0] * m, y: s[1], sx: s[0] * m, sy: s[1], pts: sp && !gives || k === 'QB' && !leaves(o) ? [] : k === o.sn && !h.length ? [] : cut(back ? r.pts.slice(1) : r.pts) /* whoever gives the ball back runs what was drawn */, pit: back ? cut(r.pts)[0] : null, end: r.pts && r.pts.length ? r.end || 'go' : 'sit', wait: r.wait || 0, special: sp }; if (r.end === 'stay') { q.end = 'sit'; if (at >= 0 && !o.run || gives || k === 'QB' && leaves(o) || k === o.sn && h.length) { q.pts = []; q.stay = 1; } } /* gives the ball up, then hangs about behind it to be thrown it back */
     if (sp === 'jet') { q.x = -dir * 3.6 * m; q.y = -4.2; q.jet = dir * m; }
     else if (o.mo && o.mo.k === k && !sp) { q.sx = o.mo.x * m; q.mot = Math.sign(s[0] - o.mo.x) * m; }
   }
@@ -202,10 +202,10 @@ function create(opt) {
   const add = (id, team, x, y, max, extra) => P.push(Object.assign({ i: P.length, id, team, x, y, vx: 0, vy: 0, max, acc: 13, stun: 0, cd: 0, wp: null, wi: 0, end: 'sit', wait: 0, juke: 0, jcd: 0, react: 0, special: '', k: AVG, mot: 0, sx: x, sy: y, jet: 0, job: '', z: null, man: null, hist: null, hx: null, hy: 0, hand: 0, ln: null, row: 0, imp: 0, held: false, vc: null, drive: 0, cut: -9, sharp: 0, flip: 0, late: 0, ph: 0, phT: 0, plant: 0, lev: 1, jump: 0, saw2: -9, lag: 0, bd: 0, bdT: 0, leap: 0, leapT: -9, whiff: 0, dive: 0, want: '', bite: 0, rot: 0, on: false, watch: false, saw: 0 }, extra));
   const sp = b => b * (1 + gauss() * .018);
   const kO = id => skill(TO[id]); let sk = kO('QB');
-  add('QB', 'O', L.QB.x, los + L.QB.y, sp(6.6 * R.spd * sk.spd), { k: sk, wp: L.QB.pts.map(q => [q[0], Math.min(los + q[1], BACK - 1.2)]), end: L.QB.end, wait: L.QB.wait });
+  add('QB', 'O', L.QB.x, los + L.QB.y, sp(6.6 * R.spd * sk.spd), { k: sk, wp: L.QB.pts.map(q => [q[0], Math.min(los + q[1], BACK - 1.2)]), end: L.QB.end, wait: L.QB.wait, stay: L.QB.stay || 0 });
   for (const k of ['C', 'X', 'Y', 'Z']) {
     const l = L[k]; sk = kO(k);
-    add(k, 'O', l.x, los + l.y, sp((k === 'C' ? 7.4 : 7.95) * R.spd * sk.spd), { k: sk, acc: 17 * (1 + sk.rte * .25), wp: l.pts.map(q => [q[0], Math.min(los + q[1], BACK - 1.2)]), end: l.end, wait: l.wait, special: l.special, sx: l.sx, sy: los + l.sy });
+    add(k, 'O', l.x, los + l.y, sp((k === 'C' ? 7.4 : 7.95) * R.spd * sk.spd), { k: sk, acc: 17 * (1 + sk.rte * .25), wp: l.pts.map(q => [q[0], Math.min(los + q[1], BACK - 1.2)]), end: l.end, wait: l.wait, stay: l.stay || 0, special: l.special, sx: l.sx, sy: los + l.sy });
     if (l.jet) { const q = P[P.length - 1]; q.vx = l.jet * 5.2; q.jet = l.jet; }
     if (l.mot) { const q = P[P.length - 1]; q.vx = l.mot * 4; q.mot = l.mot; }
   }
@@ -343,14 +343,14 @@ function create(opt) {
   S.pitch = function (k) {
     if (!S.canThrow() || k === S.carrier) return false; const from = S.carrier, c = P[from], r = P[k], s = S.next[0] === k && S.via[0] === 'p' && !(S.o.run && S.next.length === 1) && S.spots[0]; let a = tossAt(r, c); if (s && hyp(r.x - s[0], r.y - s[1]) < 3) a = [s[0], Math.min(s[1], c.y - .3), tossT(hyp(s[0] - c.x, s[1] - c.y))]; /* thrown to the spot they agreed on */ const d = hyp(a[0] - c.x, a[1] - c.y), [, press] = nearestD(c), sg = (.1 + .028 * d) * (press < 1.8 ? 1.6 : 1) * (hyp(c.vx, c.vy) > 4 ? 1.3 : 1) / c.k.thr;
     const x1 = clamp(a[0] + gauss() * sg, -HW - .4, HW + .4), y1 = Math.min(a[1] + gauss() * sg, c.y - .02); if (S.next[0] === k) { S.next.shift(); S.via = S.via.slice(1); S.spots.shift(); } else { S.next = []; S.via = ''; }
-    S.ball = { x0: c.x, y0: c.y, x1, y1, z0: 1.5, z1: 1.3, T: a[2], t: 0, x: c.x, y: c.y, z: 1.5, tried: 0, k, back: 1 }; S.carrier = -1; S.passer = -1; S.thrower = from; S.released = true; S.toss++; S.tx = x1; if (from === 0 && !S.next.includes(0)) { S.elig0 = true; P[0].acc = 17; if (!P[0].wp || !P[0].wp.length) { const s = x1 > 0 ? -1 : 1; P[0].wp = [[s * 5, los - 1.5], [s * 8, los + 9]]; P[0].end = 'go'; P[0].wi = 0; } }
+    S.ball = { x0: c.x, y0: c.y, x1, y1, z0: 1.5, z1: 1.3, T: a[2], t: 0, x: c.x, y: c.y, z: 1.5, tried: 0, k, back: 1 }; S.carrier = -1; S.passer = -1; S.thrower = from; S.released = true; S.toss++; S.tx = x1; if (from === 0 && !S.next.includes(0)) { S.elig0 = true; P[0].acc = 17; if (!P[0].stay && (!P[0].wp || !P[0].wp.length)) { const s = x1 > 0 ? -1 : 1; P[0].wp = [[s * 5, los - 1.5], [s * 8, los + 9]]; P[0].end = 'go'; P[0].wi = 0; } }
     if (P[from].wp && P[from].wp.length) corners(P[from]); S.ev.push({ e: 'pitch', by: from, k });
     /* a ball thrown wide looks like the play, so some defenders come up for it. The more there are, the fewer bite */
     const runs = !S.order.length; for (let i = 5; i < 10; i++) { const q = P[i], deep = q.z && q.z[1] > 9; q.react = Math.max(q.react, .16 + S.rnd() * .2 + (q.man != null && q.man !== k ? .1 : 0) + (runs ? .02 * Math.max(0, q.y - los) : 0)) * S.quick * (RD ? 1 - .5 * RD.run : 1); if (!runs && q.job !== 'blitz' && q.job !== 'delay' && S.rnd() < ((deep ? .1 : .27) + (RD ? .25 * RD.run - .2 * RD.rep : 0)) / S.toss) q.bite = .35 + S.rnd() * .4; }
-    if (S.elig0 && !S.sn && (from === 0 || !S.next.length && !P.some(q => q.watch))) watchQB(); if (S.sn && from === S.sn) away(P[from]); return true;
+    if (S.elig0 && !S.sn && (from === 0 || !S.next.length && !P.some(q => q.watch))) watchQB(); if (S.sn && from === S.sn || r.stay && from) away(P[from]); return true;
   };
   /* the man who took the snap has given it up, so he goes out as a receiver */
-  function away(p) { if (p.wp && p.wp.length) return; const s = p.x > 0 ? 1 : -1; p.wp = [[p.x + s * 3, los - 1.5], [clamp(p.x + s * 7, -10.5, 10.5), los + 7]]; p.end = 'go'; p.wi = 0; corners(p); }
+  function away(p) { if (p.stay || p.wp && p.wp.length) return; const s = p.x > 0 ? 1 : -1; p.wp = [[p.x + s * 3, los - 1.5], [clamp(p.x + s * 7, -10.5, 10.5), los + 7]]; p.end = 'go'; p.wi = 0; corners(p); }
   function lost() { const b = S.ball; S.ball = { ...b, dead: 1 }; S.ev.push({ e: 'pdrop', k: b.k }); end(b.y0 < 0 ? 'safety' : 'down', b.x0, b.y0, { drop: 1 }); } /* on the ground: dead, and it goes back to where it was thrown from (7-2-3) */
   function landBack() {
     const b = S.ball, r = P[b.k]; let dd = 99, d = P[5]; for (let i = 5; i < 10; i++) { const q = hyp(P[i].x - b.x1, P[i].y - b.y1); if (q < dd) { dd = q; d = P[i]; } }
@@ -544,6 +544,10 @@ function create(opt) {
   }
   function pick(d) { S.ball = null; S.carrier = d.i; S.hist.push(d.i); d.hx = null; d.jcd = .3; S.att.int = 1; S.ev.push({ e: 'int', k: d.i }); for (let i = 0; i < 5; i++) { P[i].react = .3 + S.rnd() * .3; P[i].cd = .3; } }
 
+  /* the quarterbacks who have given it up and hang about for it: off to one side and behind the ball, so throwing it to them is still a backward pass. It stops mattering once the forward pass has gone or the ball is over the line */
+  const back1 = p => !S.thrown && !S.crossed && S.hist.includes(p.i) && (S.carrier >= 0 && S.carrier < 5 && S.carrier !== p.i || !!S.ball && !!S.ball.back && S.ball.k !== p.i);
+  function recycle(p) { const c = S.ball ? { x: S.ball.x1, y: S.ball.y1 } : P[S.carrier]; let s = Math.sign(p.x - c.x) || 1; if (Math.abs(c.x + s * 6.5) > 11) s = -s; const deep = clamp(c.y - 1.1, Math.max(los - 11.5, 1.2), los - 4.6); go(p, clamp(c.x + s * 6.5, -11, 11), deep, p.max * .85, true); }
+  const spare = q => { let b = -1, bd = 2.6; for (let i = 0; i < 5; i++) { const r = P[i]; if (i === q.i || !r.stay || !S.hist.includes(i) || !S.isBack(i) || r.y < 1) continue; const d = nearestD(r)[1], h = hyp(r.x - q.x, r.y - q.y); if (h > 2.5 && h < 13 && d > bd) { bd = d; b = i; } } return b; };
   function passAI() {
     const q = P[S.passer], [bd, press] = nearestD(q), t = S.t - (S.tHand || 0); let rush = 99;
     for (let k = 5; k < 10; k++) { const d = P[k]; if (d.job === 'blitz' || d.job === 'delay' && d.on || S.toss && d.y < los + 1) rush = Math.min(rush, hyp(d.x - q.x, d.y - q.y)); }
@@ -557,6 +561,7 @@ function create(opt) {
     if (t < (S.toss ? .4 : S.o.fake ? 1.25 : S.passer ? .55 : .7)) return;
     const seen = rush < 3.4 ? 5 : Math.min(S.order.length, 1 + Math.floor(Math.max(0, t - (S.order[0] || S.sn ? .7 : 1.25)) / S.pace)); if (S.tick % 16 === 0) for (let i = 0; i < 5; i++) S.see[i] = S.see[i] * .5 + (S.rnd() - .5) * .3;
     S.eye = S.order[Math.min(S.order.length, Math.max(1, seen)) - 1];
+    if ((S.toss || S.tHand && q.i !== S.sn) && S.toss < 6 && S.arm < 0 && (rush < 3.6 || t > 1.9) && P.some(p => p.stay)) { const k = spare(q); if (k >= 0) { S.pitch(k); return; } } /* covered or under pressure: back it goes */
     let bv = -99, bk = -1; for (let i = 0; i < seen && i < S.order.length; i++) { const k = S.order[i]; if (k === S.passer) continue; const w = worth(k, look(P[k], WIND, 1)); const v = w.v - i * .03 + (k === 0 && i === 0 && w.pc > .5 && !S.sn ? .8 : 0); if (v > bv) { bv = v; bk = k; } }
     let thr = (S.tryPts ? .35 : 1) * (TA - Math.max(0, (S.toss ? t + TW : S.t) - T0) * TB - (rush < 4.2 ? .35 : 0) - (rush < 2.6 ? .5 : 0) + (S.t < 3.2 && S.hes ? .6 : 0) + (S.humanD && S.t < 2.5 ? .18 : 0)); if (S.t > 6.3) thr = -5;
     if (bk >= 0 && bv > thr) { S.arm = bk; S.armT = S.t + WIND; S.eye = bk; }
@@ -661,6 +666,7 @@ function create(opt) {
       else if (S.ball && S.ball.k === p.i) { const b = S.ball, left = Math.max(.05, b.T - b.t), dx = b.x1 - p.x, dy = b.y1 - p.y, d = hyp(dx, dy); if (d < .25) vel(p, p.vx * .9, p.vy * .9); else vel(p, dx / d * Math.min(p.max * 1.03, d / left), dy / d * Math.min(p.max * 1.03, d / left)); }
       else if (S.toss + S.spots.length && S.next.includes(p.i) && S.spots[S.next.indexOf(p.i)]) { const s = S.spots[S.next.indexOf(p.i)].slice(), last = S.next.length === 1 && S.o.run; if (S.next[0] === p.i && S.carrier >= 0) s[1] = Math.min(s[1], P[S.carrier].y - .5); if (last && hyp(s[0] - p.x, s[1] - p.y) < 1.2) p.off = 1; if (p.off) go(p, S.lane, los + 1, p.max * .55); else go(p, s[0], s[1], p.max * .94, !last); } /* back to where the backward pass is coming */
       else if (S.next[0] === p.i || S.next[1] === p.i) meet(p);
+      else if (p.stay && back1(p)) recycle(p);
       else if (ST && S.carrier >= 0 && S.carrier < 5 && !S.ball && !S.next.length && (S.att && S.att.done || S.released && S.carrier !== S.passer)) block(p);
       else if (S.att && S.att.done) { const c = P[S.carrier]; if (c && hyp(c.x - p.x, c.y - p.y) < 3) go(p, p.x + (p.x - c.x) * 3, p.y - 1, 4); else vel(p, p.vx * .94, p.vy * .94); }
       else if (S.o.fake && p.id === S.o.fake && !p.sold && S.t < 1.1) { /* the fake: brush past the quarterback on the side you came from, then get on with the route */ const mx = P[0].x + (p.sx < 0 ? -.85 : .85), my = P[0].y + .7; if (hyp(mx - p.x, my - p.y) < .8) { p.sold = S.t; route(p); } else go(p, mx, my, p.max * .68); }
@@ -800,4 +806,4 @@ if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScop
   root.onmessage = e => { const q = e.data; if (q.ep) { EP = q.ep; return; } root.postMessage({ id: q.id, A: batch(q.o, q.d, q.st, q.n, q.seed, q.opt) }); };
 }
 })(typeof self !== 'undefined' ? self : globalThis);
-;(self.BVF=self.BVF||{})["engine.js"]="ecaf30e115";
+;(self.BVF=self.BVF||{})["engine.js"]="1adc4780dc";
