@@ -81,7 +81,7 @@ vec4 dress(vec3 p,out float ro,out float cl,out float sk){
      for(int k=0;k<5;k++){float fk=float(k),fr=abs(fract(uu+.5*fk)-.5),e=k==4?-1.:.128-.0262*fk+fr*.052;if(li>8.&&h>e)li=min((h-e)*.45,(.5-fr)*W);}
      float aa=(fwidth(p.x)+fwidth(p.y))*.5;c=mix(c,mix(uDB,uDA,smoothstep(.0015-aa,.0015+aa,li)),m);}}
    else{float n=vn(vec3(p.x*24.,y*24.,p.z*24.)),n2=vn(vec3(p.x*24.+9.,y*24.-4.,p.z*24.+3.));float e=min(abs(n-.5),abs(n2-.5));float ln=1.-smoothstep(.02,.06+fwidth(n)*.6,e);c=mix(c,uDA,ln*.85);if(uDes>6.5){float h=1.1+.03*sin(p.x*70.)*sin(p.x*31.+2.)+.02*vn(vec3(p.x*60.,3.,p.z*30.));c=mix(c,uDB,1.-ed(h,y));}}}
-  if(uArm>2.5){if(arm>.5)c=mix(c,uArC,ed(.094,q)*(1.-ed(.107,q)));}else if(uArm>.5)c=mix(c,uArC,smoothstep(.40,.46,arm));
+  if(uArm>4.5){if(p.x<0.)c=mix(c,uArC,smoothstep(.40,.46,arm));}else if(uArm>2.5){if(arm>.5)c=mix(c,uArC,ed(.094,q)*(1.-ed(.107,q)));}else if(uArm>.5)c=mix(c,uArC,smoothstep(.40,.46,arm));
   if(uYoke>.5){float m=max(smoothstep(.3,.5,arm),ed(0.,x-.115-(1.57-y)*.62)*ed(1.3,y));float u=y*1.15+x*.75+sin(x*46.+p.z*9.)*.006,v=x*1.1-y*.5+p.z*.35;float barb=abs(fract(u*27.)-.5);float cut=abs(fract(v*13.+floor(u*27.)*.37)-.5);float ln=max(1.-ed(.17,barb),(1.-ed(.05,cut))*.85);c=mix(c,mix(uYokeA,uYokeB,ln),m);}
   if(uRef>.5)c=mix(vec3(.9),vec3(.02),step(.5,fract((arm>.4?q*9.:p.x*9.)+.25)));
   float bv=step(-.02,p.z);
@@ -180,4 +180,4 @@ function wear(b, i, u) { all.push(b); const w = i % 11, L = S.looks[w], B = b.bo
 function detail(b, cam, near) { if (!b.geo) return; if (b.bl) Bling.glint(b, b.g.position.distanceTo(cam.position), b.g.position.distanceTo(cam.position) * Math.tan(cam.fov * .00873)); const d = b.g.position.distanceTo(cam.position) * Math.tan(cam.fov * .00873) * 2.2, g = b.geo[d < near ? 0 : 1]; if (b.mesh.geometry !== g) b.mesh.geometry = g; if (b.ex) for (const m of b.ex) m.visible = m.far || d < near * 2.2; }
 window.Man = { _: { body, hair, fit, skull }, wear, depth, detail, look, tint, clean, plain, chance, pack, unpack, OPT: { TONE, HAIR: HAIR.map(q => q[0]), HCOL, BEARD, EYES: EYES.map(q => q[0]), SPEC, HAT, WCOL, BUILD: BUILD.map(q => q[0]), SLV, BTS, faces: nT }, ready: () => Promise.all(wait), looks: S.looks };
 })();
-;(self.BVF=self.BVF||{})["man.js"]="471e455e71";
+;(self.BVF=self.BVF||{})["man.js"]="f164682422";
