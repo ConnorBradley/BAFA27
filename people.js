@@ -17,7 +17,7 @@ const mix = (a, b) => { let h = 2166136261; for (const v of [a, b, 5]) { h ^= v;
 const back = n => { const w = String(n || '').trim().split(/\s+/); return w[w.length - 1].slice(0, 12).toUpperCase(); };
 const made = {}, crowd = id => {
   if (made[id]) return made[id]; const t = LG.T[id], k = from(t), g = LG.rng(id * 7919 + 101), pick = (L, n) => { const a = L.slice(), o = []; while (o.length < n) { if (!a.length) a.push(...L); o.push(a.splice(g() * a.length | 0, 1)[0]); } return o; };
-  const L = looks(id, t && t.fl, t && t.fl ? t.sex : 2), at = Q.at[k], [S, M1, F1] = G[at[Math.abs(id) % at.length]], first = M1.length ? [M1, F1] : FN[k === 'ie' ? 'ie' : 'gb'], s = pick(S, 14), m = pick(first[0], 14), f = pick(first[1], 14), nums = new Set(id === 50 ? [7, 52, 11, 4, 80, 21, 3, 9, 33, 88] : []); while (nums.size < 14) nums.add(1 + g() * 98 | 0); const N = [...nums];
+  const L = looks(id, t && t.fl, t && (t.fl || t.sex) ? t.sex : 2), at = Q.at[k], [S, M1, F1] = G[at[Math.abs(id) % at.length]], first = M1.length ? [M1, F1] : FN[k === 'ie' ? 'ie' : 'gb'], s = pick(S, 14), m = pick(first[0], 14), f = pick(first[1], 14), nums = new Set(id === 50 ? [7, 52, 11, 4, 80, 21, 3, 9, 33, 88] : []); while (nums.size < 14) nums.add(1 + g() * 98 | 0); const N = [...nums];
   return made[id] = s.map((q, i) => { const l = L[i], w = l ? l.X : t && t.sex === 1, name = (w ? f : m)[i] + ' ' + q; if (l) delete l.X; return { num: N[i], name, tag: back(name), look: l || null }; });
 };
 /* two of the Crows, who are there until they put themselves in */
@@ -39,4 +39,4 @@ const P = window.People = { OFF, DEF, back, list: [], ver: 0, me: null, crowd, /
     return { on: on.map((q, i) => q ? man(q) : Object.assign({}, all[i], { num: num(all[i].num) })), bench: [...L.filter(q => !used.has(q)).map(man), ...all.slice(10).map(q => Object.assign({}, q, { num: num(q.num) }))].slice(0, 4) };
   } };
 })();
-;(self.BVF=self.BVF||{})["people.js"]="262aa7439d";
+;(self.BVF=self.BVF||{})["people.js"]="429e9411e8";

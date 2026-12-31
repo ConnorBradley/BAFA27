@@ -133,6 +133,8 @@ svg[viewBox="0 0 12 20"]{fill:none;stroke:currentColor;stroke-width:2.8;stroke-l
 #clock7 i{position:absolute;inset:0;background:var(--pop);transform-origin:left;z-index:0}#clock7 span{position:relative;text-shadow:0 1px 2px #000a}
 #toast{position:absolute;left:12px;right:12px;top:92px;text-align:center;pointer-events:none;opacity:0;transform:translateY(-6px);transition:opacity .18s,transform .18s}
 #toast.on{opacity:1;transform:none}
+/* six leagues is too many for one line on a phone */
+@media (max-width:620px){#sLg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#sLg button{min-height:42px}}
 #app #stage[data-film="1"] #toast,#app[data-mode=match] #stage[data-film="1"] #toast{right:88px}
 #res{position:absolute;left:8px;top:61px;width:294px;overflow:hidden;pointer-events:none;color:#fff;border-radius:0 0 8px 8px}
 #res>div{transform:translateY(-104%);transition:transform .4s cubic-bezier(.2,.9,.2,1)}#res.on>div{transform:none}
@@ -448,20 +450,20 @@ textarea{font:14px/1.4 ui-monospace,monospace;width:100%;min-height:96px;border:
 <script src="ragdoll.js?v=743787f783"></script>
 <script src="kitart.js?v=82a6ae1563"></script>
 <script src="scene.js?v=a3c6829731"></script>
-<script src="league.js?v=993ab4d566"></script>
+<script src="league.js?v=64f5fdfa7a"></script>
 <script src="names.js?v=24f7a7ad0e"></script>
-<script src="people.js?v=262aa7439d"></script>
+<script src="people.js?v=429e9411e8"></script>
 <script src="flags.js?v=9ca37c43f9"></script>
 <script src="talk.js?v=44e1658524"></script>
 <script src="net.js?v=6b93c842db"></script>
-<script>window.FBC={"apiKey": "AIzaSyAyK_bblj15i95VEbMVt8bEwKP3paCd9bo", "authDomain": "bafa27.firebaseapp.com", "databaseURL": "https://bafa27-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "bafa27", "appId": "1:45742772221:web:93fa827457121fe4bed394", "contact": "cbradley919293@gmail.com", "push": "https://flag27-push.flag27.workers.dev"};window.APPV="47df1f"</script>
+<script>window.FBC={"apiKey": "AIzaSyAyK_bblj15i95VEbMVt8bEwKP3paCd9bo", "authDomain": "bafa27.firebaseapp.com", "databaseURL": "https://bafa27-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "bafa27", "appId": "1:45742772221:web:93fa827457121fe4bed394", "contact": "cbradley919293@gmail.com", "push": "https://flag27-push.flag27.workers.dev"};window.APPV="46cfa4"</script>
 <script src="online.js?v=7aa837b5aa"></script>
 <script src="street.js?v=8efd2d07c4"></script>
 <script src="ut.js?v=c65b86d4b0"></script>
-<script src="game.js?v=c3051fcae7"></script>
+<script src="game.js?v=bffeab7b28"></script>
 <script>(function () {
 /* every file says which one it is. If any isn't the one this page was built with, or the game never got going, fetch the lot again instead of leaving somebody looking at a black screen. Three goes, then it says so. Nothing saved is touched */
-var W = {"ep.js": "5d67355761", "engine.js": "707b7b3f5b", "squad.js": "d3b93f4b0a", "man.js": "f164682422", "bling.js": "0b3d10207d", "body.js": "fa4ac29add", "venue.js": "6bdd9546c5", "home.js": "cb7f1bc6ed", "grounds.js": "393f57fb53", "dog.js": "bad0874058", "estate.js": "b22b0afe45", "ragdoll.js": "743787f783", "kitart.js": "82a6ae1563", "scene.js": "a3c6829731", "league.js": "993ab4d566", "names.js": "24f7a7ad0e", "people.js": "262aa7439d", "flags.js": "9ca37c43f9", "talk.js": "44e1658524", "net.js": "6b93c842db", "online.js": "7aa837b5aa", "street.js": "8efd2d07c4", "ut.js": "c65b86d4b0", "game.js": "c3051fcae7"}, B = self.BVF || {}, bad = [], n = 0, k, S = null; try { S = sessionStorage; n = +S.getItem('flag27.fix') || 0; } catch (e) { n = 9; }
+var W = {"ep.js": "5d67355761", "engine.js": "707b7b3f5b", "squad.js": "d3b93f4b0a", "man.js": "f164682422", "bling.js": "0b3d10207d", "body.js": "fa4ac29add", "venue.js": "6bdd9546c5", "home.js": "cb7f1bc6ed", "grounds.js": "393f57fb53", "dog.js": "bad0874058", "estate.js": "b22b0afe45", "ragdoll.js": "743787f783", "kitart.js": "82a6ae1563", "scene.js": "a3c6829731", "league.js": "64f5fdfa7a", "names.js": "24f7a7ad0e", "people.js": "429e9411e8", "flags.js": "9ca37c43f9", "talk.js": "44e1658524", "net.js": "6b93c842db", "online.js": "7aa837b5aa", "street.js": "8efd2d07c4", "ut.js": "c65b86d4b0", "game.js": "bffeab7b28"}, B = self.BVF || {}, bad = [], n = 0, k, S = null; try { S = sessionStorage; n = +S.getItem('flag27.fix') || 0; } catch (e) { n = 9; }
 for (k in W) if (B[k] !== W[k]) bad.push(k); var ok = !bad.length && window.THREE && window.__fives && document.querySelector('#app').dataset.mode;
 var C = navigator.serviceWorker && navigator.serviceWorker.controller; if (ok) { if (n && n < 9) { S.removeItem('flag27.fix'); if (C) C.postMessage('fill'); } return; }
 var why = (window.BERR || '').slice(0, 700), d = document.createElement('div'); d.id = 'glc'; d.setAttribute('role', 'alertdialog');
@@ -475,7 +477,7 @@ function go() { if (own) (SETS[n] || []).forEach(put); d.innerHTML = '<div><h2>G
   fetch(here, { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; return Promise.all(Object.keys(W).map(function (f) { return fetch(f + '?v=' + W[f], { cache: 'reload' }).then(function (q) { return q.arrayBuffer(); }); })); }).then(function () { return window.caches ? caches.keys().then(function (l) { return Promise.all(l.filter(function (x) { return x.indexOf('bafa27-') === 0; }).map(function (x) { return caches.delete(x); })); }) : 0; }).then(function () { try { S.setItem('flag27.fix', String(n + 1)); } catch (e) { } setTimeout(function () { location.reload(); }, 300 + (own ? 0 : n * 3000)); }).catch(function () { card('It looks like you’re offline, or the signal dropped. Check it and try again.'); }); }
 if (n < TOP) go(); else card('It’s tried a few times and something still isn’t right.');
 })();</script>
-<script>window.BV='bafa27-2a1a0eb82d'</script>
+<script>window.BV='bafa27-a24788d254'</script>
 <script src="app.js"></script>
 </body>
 </html>
