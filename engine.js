@@ -168,7 +168,8 @@ const isLegal = (o, los) => !(o.run && los >= GOAL - 5);
 
 /* one player's ratings run from 1 to 10 and 5 is average. This turns them into what the engine uses */
 const AVG = { spd: 1, hands: 1, rte: 0, thr: 1, cov: 0, pull: 1 };
-function skill(p) { if (!p) return AVG; const e = k => (clamp(+p[k] || 5, 1, 10) - 5) / 5; return { spd: 1 + e('spd') * .07, hands: 1 + e('hands') * .08, rte: e('rte'), thr: 1 + e('thr') * .3, cov: e('cov'), pull: 1 + e('pull') * .16 }; }
+/* raw: a card's own numbers out of 99, from FLAG UT. Bigger gaps than a squad's 1 to 10: somebody with 99 speed covers the ground about a fifth quicker than somebody with 60. mid is the match's middling speed, so low divisions don't run in treacle */
+function skill(p) { if (!p) return AVG; if (p.raw) { const q = p.raw, e = k => clamp((q[k] - 72) / 27, -1.2, 1); return { spd: 1 + clamp((q.spd - (p.mid || 72)) * .0048, -.19, .15), hands: 1 + e('hands') * .1, rte: e('rte'), thr: 1 + e('thr') * .35, cov: e('cov'), pull: 1 + e('pull') * .2 }; } const e = k => (clamp(+p[k] || 5, 1, 10) - 5) / 5; return { spd: 1 + e('spd') * .07, hands: 1 + e('hands') * .08, rte: e('rte'), thr: 1 + e('thr') * .3, cov: e('cov'), pull: 1 + e('pull') * .16 }; }
 const RAT = { qb: 1, spd: 1, hands: 1, blitz: 1, cov: 1, pull: 1 };
 
 const BDOWN = 5.8, GIVE = .1; /* how far off a defender starts to break down, and how much ground he gives */
@@ -806,4 +807,4 @@ if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScop
   root.onmessage = e => { const q = e.data; if (q.ep) { EP = q.ep; return; } root.postMessage({ id: q.id, A: batch(q.o, q.d, q.st, q.n, q.seed, q.opt) }); };
 }
 })(typeof self !== 'undefined' ? self : globalThis);
-;(self.BVF=self.BVF||{})["engine.js"]="1adc4780dc";
+;(self.BVF=self.BVF||{})["engine.js"]="707b7b3f5b";

@@ -27,7 +27,7 @@ const OFF = [['', 'Not me'], ['Quarterback', 'Quarterback', [0]], ['Centre', 'Ce
 const P = window.People = { OFF, DEF, back, list: [], ver: 0, me: null, crowd, /* the one person Connor made something for */ gift: q => !!q && /crows/i.test(q.c || '') && (/\bshanahan$/i.test(String(q.n || '').trim()) || +q.m === 87 && /^phil/i.test(String(q.n || '').trim())),
   /* what the server sent. A row is { p id, n name, m number, s how to say it, c club, d country, o and f where they play, l look } */
   take(l) { P.list = (Array.isArray(l) ? l : []).map(P.clean).filter(Boolean); P.ver++; },
-  clean(q) { if (!q || typeof q !== 'object') return null; const n = String(q.n || '').replace(/[^\p{L}\p{M} .'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20), m = Math.round(+q.m), l = window.Man && Man.unpack ? Man.unpack(q.l) : null; if (n.length < 2 || !(m >= 0 && m <= 99)) return null; if (l && l.cp && !P.gift({ n, m, c: q.c })) delete l.cp; /* what they've won and have on */ if (l && q.g > 0) l.bl = q.g & 524287; return { p: String(q.p || '').slice(0, 16), n, m, s: String(q.s || '').slice(0, 20), c: String(q.c || ''), d: String(q.d || ''), o: Math.min(3, Math.max(0, q.o | 0)), f: Math.min(3, Math.max(0, q.f | 0)), l }; },
+  clean(q) { if (!q || typeof q !== 'object') return null; const n = String(q.n || '').replace(/[^\p{L}\p{M} .'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20), m = Math.round(+q.m), l = window.Man && Man.unpack ? Man.unpack(q.l) : null; if (n.length < 2 || !(m >= 0 && m <= 99)) return null; if (l && l.cp && !P.gift({ n, m, c: q.c })) delete l.cp; /* what they've won and have on */ if (l && q.g > 0) l.bl = q.g & 524287; return { p: String(q.p || '').slice(0, 16), n, m, s: String(q.s || '').slice(0, 20), c: String(q.c || ''), d: String(q.d || ''), o: Math.min(3, Math.max(0, q.o | 0)), f: Math.min(3, Math.max(0, q.f | 0)), l, /* the position and style on their FLAG UT card, if they've said yes to one */ x: (/^(QB|C|WR|BLZ|S|CB)\.([a-z]{2,6})$/.exec(q.x || '') || [''])[0] }; },
   /* everybody who has put themselves in for a club or a country, you first */
   of(name) { const me = P.me, l = P.list.filter(q => (q.c === name || q.d === name) && !(me && q.p === me.p)); if (me && (me.c === name || me.d === name)) l.unshift(me); return l; },
   /* the ten who play and whoever is waiting. seed changes from match to match, so when a club has more players than places they take turns. You always play for your own */
@@ -39,4 +39,4 @@ const P = window.People = { OFF, DEF, back, list: [], ver: 0, me: null, crowd, /
     return { on: on.map((q, i) => q ? man(q) : Object.assign({}, all[i], { num: num(all[i].num) })), bench: [...L.filter(q => !used.has(q)).map(man), ...all.slice(10).map(q => Object.assign({}, q, { num: num(q.num) }))].slice(0, 4) };
   } };
 })();
-;(self.BVF=self.BVF||{})["people.js"]="e9a9cf4138";
+;(self.BVF=self.BVF||{})["people.js"]="262aa7439d";
