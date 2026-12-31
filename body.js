@@ -263,6 +263,12 @@ function capeStep(b, dt, vx, vz) {
         /* it stays behind him, clear of his back and his shorts */ const y = p[i + 1], t = Math.min(1, Math.max(0, (y - cA.y) / (cB.y - cA.y || 1))), mx = cA.x + (cB.x - cA.x) * t, mz = cA.z + (cB.z - cA.z) * t, f = (p[i] - mx) * bx + (p[i + 2] - mz) * bz, lt = Math.abs((p[i] - mx) * bz - (p[i + 2] - mz) * bx) / sc, lim = (y > cA.y ? .165 : .08 + .105 * Math.max(0, 1 - (cA.y - y) / (.55 * sc))) * Math.sqrt(Math.max(.06, 1 - lt * lt * 9)) * sc; if (f < lim && y < cB.y + .09 * sc) { p[i] += bx * (lim - f); p[i + 2] += bz * (lim - f); } if (p[i + 1] < .02) p[i + 1] = .02; } } }
   const P = Q.m.geometry.attributes.position, cf = Math.cos(b.face), sf = Math.sin(b.face), gx0 = b.g.position.x, gy0 = b.g.position.y, gz0 = b.g.position.z; for (let i = 0; i < p.length; i += 3) { const x = p[i] - gx0, z = p[i + 2] - gz0; P.array[i] = (x * cf - z * sf) / sc; P.array[i + 1] = (p[i + 1] - gy0) / sc; P.array[i + 2] = (x * sf + z * cf) / sc; } P.needsUpdate = true; Q.m.geometry.computeVertexNormals();
 }
-window.Athlete = { make, pose, sculpt, VAR, cape };
+/* for a photograph: the cape swept out behind the shoulders, where you can see it from the front, in place of wherever it was hanging. Gives back how to undo it */
+function capeShow(b) {
+  const Q = b.cp; if (!Q) return () => { }; const P = Q.m.geometry.attributes.position, s = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); }; b.g.updateMatrixWorld(true);
+  for (let c = 0; c < CN; c++) { b.bone.chest.localToWorld(hem(b, c, cP)); b.g.worldToLocal(cP); const hx = cP.x, hy = cP.y, hz = cP.z, u = c / (CN - 1) * 2 - 1, e = Math.abs(u); for (let r = 0; r < CR; r++) { const t = r / (CR - 1), k = s(t * 3.6), i = (r * CN + c) * 3, fold = Math.sin(u * 8.5 + t * 2.4) * .045 * k; P.array[i] = hx + (u * (.44 + .16 * t) + (.03 * t) - hx) * k; P.array[i + 1] = hy - 1.15 * Math.pow(t, 1.35) + e * e * .105 * Math.sin(Math.PI * Math.min(1, t * 2.6)) + e * .05 * k * (1 - t) + .15 * Math.sin(Math.PI * Math.min(1, t * 3)) * s((1 - e) * 2.2); /* up and over the shoulders, with a collar stood up behind the neck */ P.array[i + 2] = hz + (.13 + .12 * t + fold - hz) * s(t * 4.5); } }
+  P.needsUpdate = true; Q.m.geometry.computeVertexNormals(); const col = capeM.c.color.getHex(), ro = capeM.c.roughness; capeM.c.color.setHex(0x0e0d10); capeM.c.roughness = .62; return () => { capeM.c.color.setHex(col); capeM.c.roughness = ro; Q.fresh = true; };
+}
+window.Athlete = { make, pose, sculpt, VAR, cape, capeShow };
 })();
-;(self.BVF=self.BVF||{})["body.js"]="21001db682";
+;(self.BVF=self.BVF||{})["body.js"]="fa4ac29add";

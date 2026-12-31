@@ -116,7 +116,7 @@ function make(A) {
 
   /* ---------- drawing a card ---------- */
   const W = 400, H = 560, face = {}, shirt = {}, art = {};
-  const portrait = q => face[q.p] || (face[q.p] = G3.portrait(q.look, A.stripOf(q.c), q.m, 340, 380));
+  const portrait = q => face[q.p] || (face[q.p] = G3.portrait(q.look, A.stripOf(q.c), q.m, wide(q), 380)), wide = q => q.look && q.look.cp ? 420 : 340 /* room for a cape */;
   const crest = c => shirt[c] || (shirt[c] = new Promise(ok => { const i = new Image(); let s = A.shirtSvg(A.stripOf(c), 'x'); if (!/xmlns=/.test(s)) s = s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'); s = s.replace('<svg', '<svg width="120" height="120"'); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(s); }));
   const fontsUp = Promise.race([Promise.all(['italic 700 40px Quantico', '700 40px "Barlow Condensed"', '600 23px "Barlow Condensed"', '700 20px Barlow'].map(f => D.fonts.load(f))), new Promise(r => setTimeout(r, 6000))]).catch(() => { });
   /* the outline: the game's lean at top and bottom */
@@ -131,7 +131,7 @@ function make(A) {
     if (q.t === 'w') { g.strokeStyle = L.hot; for (let i = 0; i < 9; i++) { g.globalAlpha = .75 - i * .075; g.lineWidth = 3; g.beginPath(); g.moveTo(130 + i * 34, 400); g.lineTo(240 + i * 34, 0); g.stroke(); } g.globalAlpha = 1; }
     if (q.t === 'f') { /* floodlights */ for (const x of [70, 330]) { const r = g.createRadialGradient(x, 40, 4, x, 40, 230); r.addColorStop(0, 'rgba(255,226,243,.8)'); r.addColorStop(.2, 'rgba(255,170,220,.28)'); r.addColorStop(1, 'rgba(255,150,210,0)'); g.fillStyle = r; g.fillRect(0, 0, W, 400); } }
     g.font = `italic 700 330px ${FONT}`; g.textAlign = 'right'; g.globalAlpha = q.t === 'm' ? .1 : .13; g.fillStyle = L.ink; g.fillText(q.m, 392, 330); g.globalAlpha = 1;
-    const im = big || portrait(q); g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 16; g.shadowOffsetX = -7; g.drawImage(im, 74, 42, 322, 360); g.restore();
+    const im = big || portrait(q); g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 16; g.shadowOffsetX = -7; { const w1 = 360 * im.width / im.height; g.drawImage(im, 235 - w1 / 2, 42, w1, 360); } g.restore();
     /* down the side */
     const dark = lum(L.ink) < .4; g.fillStyle = L.ink; g.textAlign = 'left'; g.shadowColor = dark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.5)'; g.shadowBlur = 8; g.font = `italic 700 92px ${FONT}`; g.fillText(q.o, 24, 138); g.font = `700 36px "Barlow Condensed",sans-serif`; g.fillText(q.pos, 32, 176); g.shadowBlur = 0; if (img) { g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 6; g.drawImage(img, 28, 188, 58, 58); g.restore(); }
     /* the bottom half: a plate to read off */
@@ -218,7 +218,7 @@ function make(A) {
   const posOf = q => q.x ? q.x.split('.') : (k => [k, STYLE[k][0][0]])(q.o ? ['', 'QB', 'C', 'WR'][q.o] : ['WR', 'BLZ', 'S', 'CB'][q.f]);
   /* the picture to send round: the card, big, and where to get one */
   const shareArt = q => Promise.all([crest(q.c), fontsUp]).then(([i]) => { const c = $c(1080, 1350), g = c.getContext('2d'), b = g.createRadialGradient(540, 420, 60, 540, 640, 980), on = isOpen(); b.addColorStop(0, '#8d2a66'); b.addColorStop(.5, '#3d0d28'); b.addColorStop(1, '#14040c'); g.fillStyle = b; g.fillRect(0, 0, 1080, 1350); for (const [x, w1, a] of [[-160, 120, .05], [60, 40, .08], [620, 190, .05], [900, 34, .09]]) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.moveTo(x + 330, 0); g.lineTo(x + 330 + w1, 0); g.lineTo(x + w1, 1350); g.lineTo(x, 1350); g.fill(); }
-    const cd = $c(780, 1092), h = cd.getContext('2d'); h.scale(1.95, 1.95); paint(h, q, i, G3.portrait(q.look, A.stripOf(q.c), q.m, 680, 760)); g.save(); g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(cd, 175, 128, 730, 1022); g.restore();
+    const cd = $c(780, 1092), h = cd.getContext('2d'); h.scale(1.95, 1.95); paint(h, q, i, G3.portrait(q.look, A.stripOf(q.c), q.m, wide(q) * 2, 760)); g.save(); g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 50; g.shadowOffsetY = 24; g.drawImage(cd, 175, 128, 730, 1022); g.restore();
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `italic 700 74px ${FONT}`; const t = on ? 'FIND ME IN A PACK' : 'I’M IN'; g.fillText(t, 540, 104); g.font = `italic 700 78px ${FONT}`; const a1 = 'FLAG ', a2 = 'UT', w1 = g.measureText(a1).width, w2 = g.measureText(a2).width; g.textAlign = 'left'; g.fillText(a1, 540 - (w1 + w2) / 2, 1228); g.fillStyle = '#ffd166'; g.fillText(a2, 540 - (w1 + w2) / 2 + w1, 1228); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '700 38px "Barlow Condensed",sans-serif'; g.fillText(on ? 'Free in FLAG27' : 'Packs open Saturday, 00:01. Free in FLAG27', 540, 1278); g.fillStyle = '#ffd0e6'; g.font = '600 31px "Barlow Condensed",sans-serif'; g.fillText('connorbradley.github.io/BAFA27', 540, 1320);
     return new Promise((ok, no) => c.toBlob(b2 => b2 ? ok(b2) : no(new Error('picture')), 'image/jpeg', .92)); });
   let sPos = null, sSt = '', sSay = '', sEd = 0; const V = 'a1', left = () => { const m = Math.max(0, Math.ceil((AT - Date.now()) / 6e4)), d = m / 1440 | 0, h = (m % 1440) / 60 | 0, p = (n, w1) => n + ' ' + w1 + (n === 1 ? '' : 's'); return m ? [d && p(d, 'day'), h && p(h, 'hour'), !d && p(m % 60, 'minute')].filter(Boolean).join(', ') : 'Any minute now'; };
@@ -300,8 +300,8 @@ function make(A) {
   return { get live() { return live; }, CARDS, PACKS, me, deal, picture, table: L => table(L.map(i => BY[i])), walk: i => walkout([BY[i]]), root, draw(dt) { if (live) drawWalk(dt); },
     weigh, best, team, side: sideOf, borrow, ready, power() { const o = weigh(me.tm).ov, m = l => Math.round(l.reduce((a, b) => a + b, 0) / l.length); return { ovr: m(o), att: m(o.slice(0, 5)), def: m(o.slice(5)) }; }, pay, end(M) { settle(M); tab = 'play'; }, kick, rival, SLOT,
     get on() { return isOpen(); }, get when() { return WHEN(); }, open() { if (!isOpen()) return signPage(); if (me.q) return table(me.q.l.map(i => BY[i])); if (!me.st) return hello(); page(); },
-    show(v) { root.hidden = !v; if (!v) { live = null; stopAll(); root.innerHTML = ''; G3.B.forEach(b => { b.g.visible = true; }); G3.ball.visible = true; } } };
+    realCard, share: shareArt, show(v) { root.hidden = !v; if (!v) { live = null; stopAll(); root.innerHTML = ''; G3.B.forEach(b => { b.g.visible = true; }); G3.ball.visible = true; } } };
 }
 window.FlagUT = { make, PACKS, POS, STYLE, overall, shape, lift };
 })();
-;(self.BVF=self.BVF||{})["ut.js"]="b41b7bcf33";
+;(self.BVF=self.BVF||{})["ut.js"]="938194c779";
