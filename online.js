@@ -84,8 +84,10 @@ function bye() { if (!hs.up) return; hs.up = 0; hs.k = ''; try { navigator.sendB
 if (PU) { setInterval(() => hello(), 5000); document.addEventListener('visibilitychange', () => { if (document.hidden) bye(); else setTimeout(hello, 1500); }); addEventListener('pagehide', bye); }
 const here = { on: !!PU, set: f => { hs.what = f; }, now: () => hello(1), look: () => call('/boss', { a: 'now' }) };
 if (SW && PU) SW.addEventListener('message', e => { if (e.data && e.data.n) say('tap', e.data.n); else if (e.data && e.data.p) say('push', e.data.p); });
+/* ask the little server something, as yourself */
+const ask1 = async (at, o) => { need(); const h = { 'content-type': 'application/json', authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, r = await slow(fetch(PU + at, { method: 'POST', headers: h, body: JSON.stringify(o) }).catch(() => { throw fail('No connection. Try again when you’re online.'); })), j = await r.json().catch(() => ({})); if (!r.ok) throw fail(r.status < 500 && /^[A-Z]/.test(j.error || '') ? j.error : 'That didn’t work. Try again in a minute.'); return j; };
 const Online = window.Online = {
-  st, push, league, real, daily: PU ? async o => { need(); const h = { 'content-type': 'application/json', authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, r = await slow(fetch(PU + '/daily', { method: 'POST', headers: h, body: JSON.stringify(o) }).catch(() => { throw fail('No connection. Try again when you’re online.'); })), j = await r.json().catch(() => ({})); if (!r.ok) throw fail(r.status < 500 && /^[A-Z]/.test(j.error || '') ? j.error : 'That didn’t work. Try again in a minute.'); return j; } : null, here, waking: () => !!kept('acc'), busy: false, on: f => { subs.push(f); }, oops, load,
+  st, push, league, real, daily: PU ? o => ask1('/daily', o) : null, market: PU ? o => ask1('/market', o) : null, here, waking: () => !!kept('acc'), busy: false, on: f => { subs.push(f); }, oops, load,
   google: () => load().then(() => F.signInWithPopup(auth, Object.assign(new F.GoogleAuthProvider(), {}))),
   email: (e, p, fresh) => load().then(() => { if (fresh && p.length < 8) throw fail('Use at least 8 characters.'); return slow(fresh ? F.createUserWithEmailAndPassword(auth, e, p) : F.signInWithEmailAndPassword(auth, e, p)); }),
   reset: e => load().then(() => F.sendPasswordResetEmail(auth, e)),
@@ -113,4 +115,4 @@ const Online = window.Online = {
 };
 if (kept('acc')) load().catch(() => { });
 })();
-;(self.BVF=self.BVF||{})["online.js"]="470a53e743";
+;(self.BVF=self.BVF||{})["online.js"]="7aa837b5aa";
