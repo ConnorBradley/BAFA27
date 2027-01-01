@@ -94,7 +94,7 @@ function make(A) {
 
   /* ---------- the team. 0 to 4 have the ball, 5 to 9 don't, the same order the game uses. x, y: where they stand on the page ---------- */
   /* chemistry: up to 3 each. Everybody in their right place counts towards their club, their division and their part of the country */
-  const areaOf = c => { const t = LG.T[c]; return t.lg === 5 || t.cc === 'GER' ? 'Germany' : t.lg === 6 || t.cc === 'ITA' ? 'Italy' : t.lg === 3 && !/^(ENG|WAL|SCO)$/.test(t.cc) ? 'Abroad' : t.lg === 1 ? 'Ireland' : t.lat > 54.95 ? 'Scotland and the North East' : t.lat > 53 ? 'The North' : t.lat > 51.95 ? 'The Midlands' : /Cardiff|Swansea|Gwent|Rhondda|Keynsham|Exeter|Cheltenham/.test(t.name) ? 'Wales and the West' : 'The South'; }, divOf = c => LG.T[c].lg === 3 ? 'Tournament clubs' : ({ 1: 'Irish ', 4: 'Outlaw ', 5: 'German ', 6: 'Italian ' }[LG.T[c].lg] || 'British ') + LG.TIER[LG.T[c].tier].replace(/^DFFL/, 'DFFL');
+  const areaOf = c => { const t = LG.T[c]; return t.lg === 5 || t.cc === 'GER' ? 'Germany' : t.lg === 6 || t.cc === 'ITA' ? 'Italy' : t.lg === 3 && !/^(ENG|WAL|SCO)$/.test(t.cc) ? 'Abroad' : t.lg === 1 || t.lg === 8 ? 'Ireland' : t.lat > 54.95 ? 'Scotland and the North East' : t.lat > 53 ? 'The North' : t.lat > 51.95 ? 'The Midlands' : /Cardiff|Swansea|Gwent|Rhondda|Keynsham|Exeter|Cheltenham/.test(t.name) ? 'Wales and the West' : 'The South'; }, divOf = c => LG.T[c].lg === 3 ? 'Tournament clubs' : ({ 1: 'Irish ', 4: 'Outlaw ', 5: 'German ', 6: 'Italian ', 8: 'Irish ' }[LG.T[c].lg] || 'British ') + LG.TIER[LG.T[c].tier].replace(/^DFFL/, 'DFFL');
   const NEED = { c: [2, 3, 5], d: [3, 5, 7], a: [3, 5, 8] }, WHAT = { c: 'Club', d: 'Division', a: 'Area' }, step1 = (k, n) => NEED[k].filter(x => n >= x).length, keys = q => ({ c: LG.T[q.c].name, d: divOf(q.c), a: areaOf(q.c) });
   function weigh(ids) {
     const L = ids.map(i => BY[i] || null), n = { c: {}, d: {}, a: {} }, fit = L.map((q, i) => !!q && q.pos === SLOT[i].p); L.forEach((q, i) => { if (!fit[i]) return; const K = keys(q); n.c[K.c] = (n.c[K.c] || 0) + 1; n.d[K.d] = (n.d[K.d] || 0) + (SPEC[q.t] ? 2 : 1); n.a[K.a] = (n.a[K.a] || 0) + 1; });
@@ -367,4 +367,4 @@ function make(A) {
 }
 window.FlagUT = { make, PACKS, POS, STYLE, overall, shape, lift };
 })();
-;(self.BVF=self.BVF||{})["ut.js"]="b3d35f6389";
+;(self.BVF=self.BVF||{})["ut.js"]="37ef2f632c";
