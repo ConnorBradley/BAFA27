@@ -4,7 +4,7 @@
 'use strict';
 const LG = window.League, Q = window.NAMES; if (!LG || !Q) return;
 const W = s => s ? s.split(' ') : [], G = Q.g.map(s => { const [a, b, c] = s.split('|'); return [W(a), W(b), W(c)]; }), FN = Object.fromEntries(Object.entries(Q.f).map(([k, v]) => [k, v.map(W)]));
-const PLACE = { USA: 'us', CAN: 'us', AUS: 'us', GBR: 'en', IRL: 'ie', ASA: 'ws', MEX: 'es', PAN: 'es', ESP: 'es', BRA: 'pt', POR: 'pt', JPN: 'jp', CHN: 'cn', NGR: 'ng', AUT: 'de', GER: 'de', SUI: 'de', ITA: 'it', FRA: 'fr', BEL: 'nl', NED: 'nl', ISR: 'il', CRO: 'sl', SLO: 'sl', SVK: 'sl', CZE: 'sl', POL: 'sl', GEO: 'ge', DEN: 'nd', SWE: 'nd', NOR: 'nd', FIN: 'fi', HUN: 'hu', UKR: 'uk', TUR: 'tr' };
+const PLACE = { USA: 'us', CAN: 'us', AUS: 'us', GBR: 'en', IRL: 'ie', ASA: 'ws', MEX: 'es', PAN: 'es', ESP: 'es', BRA: 'pt', POR: 'pt', JPN: 'jp', CHN: 'cn', NGR: 'ng', AUT: 'de', GER: 'de', SUI: 'de', ITA: 'it', FRA: 'fr', BEL: 'nl', NED: 'nl', ISR: 'il', CRO: 'sl', SLO: 'sl', SVK: 'sl', CZE: 'sl', POL: 'sl', BUL: 'sl', GEO: 'ge', DEN: 'nd', SWE: 'nd', NOR: 'nd', FIN: 'fi', HUN: 'hu', UKR: 'uk', TUR: 'tr' };
 const TONES = { JPN: 'e', CHN: 'e', NGR: 'd', ASA: 'm', MEX: 'm', PAN: 'a', BRA: 'a', USA: 'a', GBR: 'a', FRA: 'a', CAN: 'a', NED: 'a', BEL: 'a', AUS: 'l', GER: 'l', SUI: 'l' };
 const from = t => !t ? 'en' : t.cc ? { ENG: 'en', SCO: 'sc' }[t.cc] || PLACE[t.cc] || 'en' : t.fl ? PLACE[t.fl] || 'en' : t.lg === 1 || t.lg === 8 ? 'ie' : /^(Cardiff|Swansea|Gwent|Rhondda)/.test(t.name) ? 'wa' : /^Cork/.test(t.name) ? 'ie' : t.lat > 55 ? 'sc' : 'en';
 /* fourteen faces: ten who play and four on the side. women: 1 all of them, 0 none, 2 a few, which is how club sides are */
@@ -39,4 +39,4 @@ const P = window.People = { OFF, DEF, back, list: [], ver: 0, me: null, crowd, /
     return { on: on.map((q, i) => q ? man(q) : Object.assign({}, all[i], { num: num(all[i].num) })), bench: [...L.filter(q => !used.has(q)).map(man), ...all.slice(10).map(q => Object.assign({}, q, { num: num(q.num) }))].slice(0, 4) };
   } };
 })();
-;(self.BVF=self.BVF||{})["people.js"]="0ac0b55512";
+;(self.BVF=self.BVF||{})["people.js"]="cfa09b22f3";
