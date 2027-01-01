@@ -185,6 +185,7 @@ const PLC = .5; /* how far from the middle of the target he puts it, away from t
 const HAND = .4; /* the ball leaves from the throwing shoulder, not the middle of his chest */
 const SHO = .4, GATH = .9; /* the rusher's angle to the throwing shoulder, and how much he slows to gather */
 const SG0 = .05, SG1 = .027, SG2 = .06; /* how far a throw strays: a little always, and more with distance */
+const SINK = 10.5; /* once they're all this far past the line, the short men go with them */
 const EYE = 3, HELP = 5, MIDW = .6, TOP = 3, STK = .6; /* zone play: pull of the quarterback's eyes, how far to go and help, splitting two men, cushion over the top, playing the sticks */
 /* the odds of a catch by how open the man is (seconds the defender is late) and how far the throw, and of an interception. Measured from 40,000 random throws */
 const CB = [.8513, .0008, .032, 14.2255, .646, .4131, 9.4168], IB = [.0101, .0242, .3944, 6.7966, .1203];
@@ -200,7 +201,7 @@ function create(opt) {
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / .7071; };
   const R = Object.assign({}, RAT, opt.rat), los = S.los, L = lineup(S.o, S.flip), TM = opt.team || {}, TO = TM.o || {}, TD = TM.d || [];
   const P = S.p = [];
-  const add = (id, team, x, y, max, extra) => P.push(Object.assign({ i: P.length, id, team, x, y, vx: 0, vy: 0, max, acc: 13, stun: 0, cd: 0, wp: null, wi: 0, end: 'sit', wait: 0, juke: 0, jcd: 0, react: 0, special: '', k: AVG, mot: 0, sx: x, sy: y, jet: 0, job: '', z: null, man: null, hist: null, hx: null, hy: 0, hand: 0, ln: null, row: 0, imp: 0, held: false, vc: null, drive: 0, cut: -9, sharp: 0, flip: 0, late: 0, ph: 0, phT: 0, plant: 0, lev: 1, jump: 0, saw2: -9, lag: 0, bd: 0, bdT: 0, leap: 0, leapT: -9, whiff: 0, dive: 0, want: '', bite: 0, rot: 0, on: false, watch: false, saw: 0 }, extra));
+  const add = (id, team, x, y, max, extra) => P.push(Object.assign({ i: P.length, id, team, x, y, vx: 0, vy: 0, max, acc: 13, stun: 0, cd: 0, wp: null, wi: 0, end: 'sit', wait: 0, juke: 0, jcd: 0, react: 0, special: '', k: AVG, mot: 0, sx: x, sy: y, jet: 0, job: '', z: null, man: null, hist: null, hx: null, hy: 0, hand: 0, ln: null, row: 0, imp: 0, held: false, vc: null, drive: 0, cut: -9, sharp: 0, flip: 0, late: 0, ph: 0, phT: 0, plant: 0, lev: 1, jump: 0, saw2: -9, lag: 0, gone: 0, sink: -1, bd: 0, bdT: 0, leap: 0, leapT: -9, whiff: 0, dive: 0, want: '', bite: 0, rot: 0, on: false, watch: false, saw: 0 }, extra));
   const sp = b => b * (1 + gauss() * .018);
   const kO = id => skill(TO[id]); let sk = kO('QB');
   add('QB', 'O', L.QB.x, los + L.QB.y, sp(6.6 * R.spd * sk.spd), { k: sk, wp: L.QB.pts.map(q => [q[0], Math.min(los + q[1], BACK - 1.2)]), end: L.QB.end, wait: L.QB.wait, stay: L.QB.stay || 0 });
@@ -625,6 +626,9 @@ function create(opt) {
     const z = d.z, deep = z[1] > 9, near = los > 38, eye = S.carrier === S.passer && S.t > .7 ? S.eye : -1; let zy = Math.min(los + z[1], BACK - 2.2), best = null, two = null, bs = 1e9, ts = 1e9;
     if (deep && near) zy = Math.min(zy, GOAL + 6.5); else if (!deep && S.down >= 3 && !S.tryPts) zy = Math.min(zy + clamp(S.ltg - los - 1 - z[1], -.5, 3) * STK, BACK - 2.2); /* knows where the line to gain is */
     for (let k = S.elig0 ? 0 : 1; k < 5; k++) { if (k === S.carrier || S.sn && k === 0 && d.wake != null && S.t < d.wake) continue; const r = P[k], x = r.x + r.vx * .3, y = r.y + r.vy * .3, dep = y - los; if (Math.abs(x - z[0]) > z[2] || dep < z[3] - (deep ? 2 : 0) || dep > z[4]) continue; const s = (deep ? -y - Math.max(0, r.vy) /* the fastest man upfield, not just the deepest */ + Math.abs(x - d.x) * .35 : hyp(x - d.x, (y - d.y)) - (dep > 2 ? 1 : 0) + (dep > 9 ? 3.5 : 0)) - (k === eye ? EYE : 0); if (s < bs) { two = best; ts = bs; bs = s; best = r; } else if (s < ts) { ts = s; two = r; } }
+    /* everybody who was near his area has gone long, and nobody's coming into it: he sinks with them and gets under the nearest deep man who hasn't got company, between him and the quarterback */
+    if (!deep) { let low = false, t = null, q0 = 1e9; for (let k = S.elig0 && P[0].y > los - 1 ? 0 : 1; k < 5; k++) { if (k === S.carrier) continue; const r = P[k], dep = r.y + r.vy * .3 - los; if (dep < SINK && Math.abs(r.x + r.vx * .5 - z[0]) < z[2] + 2.5) { low = true; break; } if (dep < SINK) continue; let q = Math.abs(r.x - d.x) + Math.abs(r.y - d.y) * .35 - (k === eye ? 2 : 0) - (d.sink === k ? 2 : 0); for (let i = 5; i < 10; i++) { const e = P[i]; if (i === d.i || e.job === 'blitz') continue; if (e.sink === k) q += 7; else if (hyp(e.x - r.x, e.y - r.y) < 2.6) q += 4; } if (q < q0) { q0 = q; t = r; } }
+      d.gone = low || !t || q0 > 16 ? 0 : d.gone + DT; if (d.gone > .25) { const c = P[Math.max(0, S.passer)], l = hyp(t.x - c.x, t.y - c.y) || 1; d.sink = t.i; go(d, clamp(t.x + t.vx * .2 - (t.x - c.x) / l * 1.6, -HW + .8, HW - .8), Math.min(t.y + t.vy * .2 - 1.6, BACK - 1.5), d.max, true); return; } d.sink = -1; }
     if (!best) { let h = null, hs = HELP; for (let k = 1; k < 5; k++) { if (k === S.carrier) continue; const r = P[k], dep = r.y + r.vy * .3 - los; if (dep < 1) continue; let q = Math.abs(r.x + r.vx * .3 - z[0]) - z[2] + (deep ? Math.max(0, 9 - dep) * .5 : Math.max(0, dep - 12)) - (k === eye ? 2 : 0); for (let i = 5; i < 10; i++) if (i !== d.i && P[i].job !== 'blitz' && hyp(P[i].x - r.x, P[i].y - r.y) < 2.5) q += 1.5; if (q < hs) { hs = q; h = r; } }
       if (h && S.t > .8) { const w = .5; go(d, clamp(z[0] + (h.x + h.vx * .3 - z[0]) * w, -HW + 1, HW - 1), deep ? Math.min(Math.max(zy, h.y + h.vy * .3 + 3), BACK - 1) : Math.min(zy + (clamp(h.y - zy, -2, 4)) * w, BACK - 1), d.max * .85, true); return; }
       const run = S.t < d.rot; /* an invert: he isn't where his job is yet, so he turns and runs there */ go(d, z[0] + clamp(P[Math.max(0, S.passer)].x * .12, -1, 1), zy, d.max * (run ? 1 : deep ? .75 : .7), !run); return; }
@@ -807,4 +811,4 @@ if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScop
   root.onmessage = e => { const q = e.data; if (q.ep) { EP = q.ep; return; } root.postMessage({ id: q.id, A: batch(q.o, q.d, q.st, q.n, q.seed, q.opt) }); };
 }
 })(typeof self !== 'undefined' ? self : globalThis);
-;(self.BVF=self.BVF||{})["engine.js"]="414764faf9";
+;(self.BVF=self.BVF||{})["engine.js"]="f461bfb577";
