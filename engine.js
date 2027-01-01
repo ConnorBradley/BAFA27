@@ -235,7 +235,7 @@ function create(opt) {
     /* two on the favourite: one underneath, one over the top */
     if (fk > 0 && rnd() < fw) { const c = free.slice().sort((a, b) => (a.man === fk ? -9 : 0) + gap(a, P[fk]) - (b.man === fk ? -9 : 0) - gap(b, P[fk])); if (c[0]) { c[0].sit = fk; c[0].sitT = 2.3 + rnd() * .5; c[0].x += clamp(P[fk].sx - c[0].x, -2.5, 2.5) * .7; } const t = c.slice(1).filter(d => d.man == null || d.z).concat(c.slice(1))[0]; if (t && t !== c[0]) { t.over = fk; t.x += clamp(P[fk].sx - t.x, -3.5, 3.5) * .7; } } }
   // two defenders never share a start spot
-  for (let a = 5; a < 10; a++) for (let b = a + 1; b < 10; b++) if (hyp(P[a].x - P[b].x, P[a].y - P[b].y) < 1.4) P[b].x += P[b].x >= P[a].x ? 1.5 : -1.5;
+  for (let a = 5; a < 10; a++) for (let b = a + 1; b < 10; b++) if (hyp(P[a].x - P[b].x, P[a].y - P[b].y) < 1.4) { const R = q => /^(blitz|delay|fake)$/.test(q.job), m = R(P[b]) && !R(P[a]) ? P[a] : P[b], o = m === P[b] ? P[a] : P[b]; m.x += m.x >= o.x ? 1.5 : -1.5; } /* and it's never the blitzer who shuffles over: that used to put him right on top of the centre */
   for (const q of P) if (q.team === 'D') { q.y = Math.min(q.y, BACK - 1.2); q.sx = q.x; q.sy = q.y; }
   S.humanD = !!opt.humanD; S.eye = -1; S.key = opt.key || ''; S.keyed = S.key ? (S.key === kindOf(S.o) ? 1 : -1) : 0; S.quick = S.keyed > 0 ? .5 : S.keyed < 0 ? 1.45 : 1; if (RD && RD.rep) { S.quick *= 1 - .45 * RD.rep; for (let i = 5; i < 10; i++) P[i].max *= 1 + .03 * RD.rep; } if (S.keyed) for (let i = 5; i < 10; i++) P[i].max *= S.keyed > 0 ? 1.035 : .97;
   /* the rulebook's quarterback is whoever takes the snap (IFAF 2-2-3), so the 7 seconds and the ban on running past the line go with the ball, not the shirt */
@@ -807,4 +807,4 @@ if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScop
   root.onmessage = e => { const q = e.data; if (q.ep) { EP = q.ep; return; } root.postMessage({ id: q.id, A: batch(q.o, q.d, q.st, q.n, q.seed, q.opt) }); };
 }
 })(typeof self !== 'undefined' ? self : globalThis);
-;(self.BVF=self.BVF||{})["engine.js"]="707b7b3f5b";
+;(self.BVF=self.BVF||{})["engine.js"]="414764faf9";
